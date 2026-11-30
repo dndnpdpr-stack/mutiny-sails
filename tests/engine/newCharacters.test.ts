@@ -171,60 +171,73 @@ describe('pip', () => {
   it('has 2 hp and dodges a slash on a ♥ judgement, like a barrel', () => {
     const g = game(['tom', 'pip']);
     expect(g.seats[1].maxHp).toBe(2);
-    stackTop(g, [{ kind: 'rum', suit: 'hearts' }]);
+    stackTop(g, [{ kind: 'slash' }, { kind: 'rum', suit: 'hearts' }]);
     slashPip(g);
     expect(g.events.find((e) => e.type === 'judge')).toMatchObject({ seat: 1, success: true, reason: 'barrel' });
     expect(g.pending()?.kind).not.toBe('respondAttack');
     expect(g.seats[1].hp).toBe(2);
   });
 
-  it('flips 2 cards and dodges if either is a ♥, without asking', () => {
+  it('flips only 1 card for the own judgement', () => {
     const g = game(['tom', 'pip']);
-    const [, heart] = stackTop(g, [{ kind: 'slash', suit: 'spades' }, { kind: 'rum', suit: 'hearts' }]);
+    const [, spade, heart] = stackTop(g, [{ kind: 'slash' }, { kind: 'slash', suit: 'spades' }, { kind: 'rum', suit: 'hearts' }]);
     slashPip(g);
-    expect(g.events.find((e) => e.type === 'judge')).toMatchObject({ seat: 1, success: true, card: { id: heart.id } });
-    expect(g.pending()?.kind).not.toBe('judgeChoice');
-    expect(g.pending()?.kind).not.toBe('respondAttack');
+    expect(g.events.find((e) => e.type === 'judge')).toMatchObject({ seat: 1, success: false, card: { id: spade.id } });
+    expect(ids(g.discard)).not.toContain(heart.id);
+    expect(g.pending()).toMatchObject({ kind: 'respondAttack', seat: 1 });
+  });
+
+  it('draws 1 card when slashed, before answering, and can dodge with it', () => {
+    const g = game(['tom', 'pip']);
+    setHand(g, 1, []);
+    stackTop(g, [{ kind: 'dodge', suit: 'spades' }, { kind: 'slash', suit: 'spades' }]);
+    slashPip(g);
+    expect(g.pending()).toMatchObject({ kind: 'respondAttack', seat: 1 });
+    expect(g.seats[1].hand.map((c) => c.kind)).toEqual(['dodge']);
+    g.apply(1, { type: 'respond', cardIds: [g.seats[1].hand[0].id] });
     expect(g.seats[1].hp).toBe(2);
   });
 
-  it('fails the own judgement when neither card is a ♥', () => {
-    const g = game(['tom', 'pip']);
-    const [a, b] = stackTop(g, [{ kind: 'slash', suit: 'spades' }, { kind: 'slash', suit: 'diamonds' }]);
-    slashPip(g);
-    expect(g.events.filter((e) => e.type === 'judge')).toHaveLength(1);
-    expect(ids(g.discard)).toEqual(expect.arrayContaining([a.id, b.id]));
-    expect(g.pending()).toMatchObject({ kind: 'respondAttack', seat: 1 });
-  });
-
-  it('draws 2 cards when hurt', () => {
+  it('does not draw when hurt', () => {
     const g = game(['tom', 'pip']);
     setHand(g, 1, []);
-    stackTop(g, [{ kind: 'slash', suit: 'spades' }, { kind: 'slash', suit: 'clubs' }]);
-    slashPip(g);
-    expect(g.pending()).toMatchObject({ kind: 'respondAttack', seat: 1 });
-    g.apply(1, { type: 'respond', cardIds: [] });
-    expect(g.seats[1].hp).toBe(1);
-    expect(g.seats[1].hand.length).toBe(2);
+    g.dealDamage(1, 1, null);
+    expect(g.seats[1].hand.length).toBe(0);
   });
 
-  it('can survive with a rum drawn from the hit that would knock them out', () => {
+  it('draws 1 when caught in a cannonade or a brawl, and when targeted by a pickpocket', () => {
+    for (const kind of ['cannonade', 'brawl'] as const) {
+      const g = game(['tom', 'pip']);
+      setHand(g, 1, []);
+      const [c] = setHand(g, 0, [kind]);
+      g.apply(0, { type: 'playCard', cardId: c.id });
+      expect(g.events.some((e) => e.type === 'ability' && e.seat === 1)).toBe(true);
+    }
+    const g = game(['tom', 'pip']);
+    setHand(g, 1, ['rum']);
+    const [pp] = setHand(g, 0, ['pickpocket']);
+    expect(g.apply(0, { type: 'playCard', cardId: pp.id, target: 1 }).ok).toBe(true);
+    // 1장 + 받은 1장 − 뺏긴 1장
+    expect(g.seats[1].hand.length).toBe(1);
+  });
+
+  it('does not draw from a brig', () => {
     const g = game(['tom', 'pip']);
     setHand(g, 1, []);
-    g.seats[1].hp = 1;
-    stackTop(g, [{ kind: 'slash', suit: 'spades' }, { kind: 'slash', suit: 'clubs' }, { kind: 'rum' }, { kind: 'dodge' }]);
-    slashPip(g);
-    g.apply(1, { type: 'respond', cardIds: [] });
-    expect(g.pending()).toMatchObject({ kind: 'dying', seat: 1 });
-    const rum = g.seats[1].hand.find((c) => c.kind === 'rum')!;
-    g.apply(1, { type: 'respond', cardIds: [rum.id] });
-    expect(g.seats[1].alive).toBe(true);
+    const [b] = setHand(g, 0, ['brig']);
+    g.apply(0, { type: 'playCard', cardId: b.id, target: 1 });
+    expect(g.seats[1].hand.length).toBe(0);
+  });
+
+  it('may hold hp + 2 cards', () => {
+    const g = game(['tom', 'pip']);
+    expect(handLimit(g, 1)).toBe(g.seats[1].hp + 2);
   });
 
   it('a real barrel gives a second chance after a failed own judgement', () => {
     const g = game(['tom', 'pip']);
     giveEquip(g, 1, 'barrel');
-    stackTop(g, [{ kind: 'slash', suit: 'spades' }, { kind: 'slash', suit: 'clubs' }, { kind: 'rum', suit: 'hearts' }]);
+    stackTop(g, [{ kind: 'slash' }, { kind: 'slash', suit: 'spades' }, { kind: 'rum', suit: 'hearts' }]);
     slashPip(g);
     const judges = g.events.filter((e) => e.type === 'judge');
     expect(judges.map((e) => (e as { success: boolean }).success)).toEqual([false, true]);

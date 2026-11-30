@@ -677,7 +677,7 @@ export class Game {
       this.emit({ type: 'ability', seat: target, character: ch.id });
       judge(this, target, 'barrel', isHeart, (dodged) => {
         if (!dodged) barrelThen();
-      }, true);
+      });
       return;
     }
     barrelThen();
@@ -711,6 +711,17 @@ export class Game {
   }
 
   /** 포격 효과: 나를 뺀 모두에게 앉은 순서대로 */
+  /** 나를 노리는 카드의 대상이 된 사람들: 핍은 대응하기 전에 카드를 받는다 */
+  targetedBy(seats: SeatId[]): void {
+    for (const t of seats) {
+      const s = this.seats[t];
+      const n = s.character.drawWhenTargeted();
+      if (!n || !s.alive) continue;
+      this.emit({ type: 'ability', seat: t, character: s.character.id });
+      this.giveCards(t, this.draw(n));
+    }
+  }
+
   cannonade(actor: SeatId): void {
     for (const t of [...this.othersFrom(actor)].reverse()) this.pushStep(() => this.attack(t, actor, 'cannonade'));
   }
@@ -762,12 +773,6 @@ export class Game {
     if (!s.alive) return;
     s.hp -= amount;
     this.emit({ type: 'damage', seat: target, amount, source });
-    const extra = s.character.drawOnDamage();
-    // 핍: 쓰러지기 직전이어도 받은 카드(럼주)로 버틸 수 있다. 둘만 남아 바로 쓰러지면 받지 않는다
-    if (extra && (s.hp > 0 || this.aliveSeats().length > 2)) {
-      this.emit({ type: 'ability', seat: target, character: s.character.id });
-      this.giveCards(target, this.draw(extra));
-    }
     if (s.hp > 0) return;
     if (this.aliveSeats().length <= 2) {
       this.kill(target, source);

@@ -6,10 +6,9 @@ import type { Card } from './cards/Card';
  * 덱 맨 위를 뒤집어 판정한다. 뒤집은 카드는 버린 카드로.
  * 캐릭터가 2장을 뒤집으면 judgeChoice 입력을 받아 하나를 고른다.
  * 뒤집을 카드가 없으면 실패.
- * autoBest: 최소 2장을 뒤집고 묻지 않고 성공하는 카드를 쓴다(핍의 내장 나무통).
  */
-export function judge(game: Game, seat: SeatId, reason: JudgeReason, success: (c: CardView) => boolean, then: (ok: boolean) => void, autoBest = false): void {
-  const flipped = game.draw(autoBest ? 2 : game.judgeFlipCount(seat));
+export function judge(game: Game, seat: SeatId, reason: JudgeReason, success: (c: CardView) => boolean, then: (ok: boolean) => void): void {
+  const flipped = game.draw(game.judgeFlipCount(seat));
   for (const c of flipped) game.discardCard(c);
   const finish = (c: Card | undefined) => {
     let ok = c ? success(c.toView()) : false;
@@ -30,8 +29,8 @@ export function judge(game: Game, seat: SeatId, reason: JudgeReason, success: (c
     }
     then(ok);
   };
-  if (flipped.length < 2 || autoBest) {
-    finish(flipped.find((c) => success(c.toView())) ?? flipped[0]);
+  if (flipped.length < 2) {
+    finish(flipped[0]);
     return;
   }
   game.pushInput({ kind: 'judgeChoice', seat, options: flipped.map((c) => c.toView()), reason }, (a) => {

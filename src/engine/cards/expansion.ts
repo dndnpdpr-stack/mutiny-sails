@@ -50,6 +50,7 @@ export class DiceWager extends ActionCard {
     return checkOtherTarget(game, actor, p);
   }
   play(game: Game, actor: SeatId, p: PlayParams): void {
+    game.targetedBy([p.target!]);
     game.unlessResisted(p.target!, 'diceWager', () => this.wager(game, actor, p.target!));
   }
   private wager(game: Game, actor: SeatId, target: SeatId): void {
@@ -86,6 +87,7 @@ export class FireShip extends ActionCard {
     const left = alive[(i - 1 + alive.length) % alive.length];
     const right = alive[(i + 1) % alive.length];
     const victims = [...new Set([target, right, left])].filter((s) => s !== actor);
+    game.targetedBy(victims);
     for (const v of [...victims].reverse()) game.pushStep(() => game.seats[v].alive && game.attack(v, actor, 'fireShip'));
   }
 }

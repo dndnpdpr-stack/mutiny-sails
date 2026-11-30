@@ -21,6 +21,7 @@ export class Slash extends ActionCard {
   }
   play(game: Game, actor: SeatId, p: PlayParams): void {
     game.slashesPlayedThisTurn++;
+    game.targetedBy([p.target!]);
     game.slashAttack(p.target!, actor);
   }
 }
@@ -51,6 +52,7 @@ export class Cannonade extends ActionCard {
     return null;
   }
   play(game: Game, actor: SeatId): void {
+    game.targetedBy(game.othersFrom(actor));
     game.cannonade(actor);
   }
 }
@@ -60,6 +62,7 @@ export class Brawl extends ActionCard {
     return null;
   }
   play(game: Game, actor: SeatId): void {
+    game.targetedBy(game.othersFrom(actor));
     for (const t of [...game.othersFrom(actor)].reverse()) {
       game.pushStep(() =>
         game.pushCardResponse({ kind: 'respondBrawl', seat: t, attacker: actor }, 'slash', 1, () => {}, () => game.dealDamage(t, 1, actor)),
@@ -73,6 +76,7 @@ export class Duel extends ActionCard {
     return checkOtherTarget(game, actor, p);
   }
   play(game: Game, actor: SeatId, p: PlayParams): void {
+    game.targetedBy([p.target!]);
     game.duelTurn(p.target!, actor);
   }
 }
@@ -105,6 +109,7 @@ export class Pickpocket extends ActionCard {
     return null;
   }
   play(game: Game, actor: SeatId, p: PlayParams): void {
+    game.targetedBy([p.target!]);
     game.unlessResisted(p.target!, 'pickpocket', () => this.take(game, actor, p));
   }
   private take(game: Game, actor: SeatId, p: PlayParams): void {
@@ -126,6 +131,7 @@ export class CutRope extends ActionCard {
     return validateTakeTarget(game, actor, p);
   }
   play(game: Game, _actor: SeatId, p: PlayParams): void {
+    game.targetedBy([p.target!]);
     game.unlessResisted(p.target!, 'cutRope', () => this.cut(game, p));
   }
   private cut(game: Game, p: PlayParams): void {

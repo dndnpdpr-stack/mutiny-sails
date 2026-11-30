@@ -274,11 +274,14 @@ class Pip extends Character {
   readonly id = 'pip';
   readonly name = '견습생 핍';
   readonly maxHp = 2;
-  readonly text = '칼질·포격을 받을 때 2장을 뒤집어 ♥가 하나라도 있으면 피해요. 피해를 받을 때마다 카드 2장을 받아요.';
+  readonly text = '칼질·포격을 받을 때 판정: ♥이면 피해요. 칼질·포격·난투·결투·소매치기·밧줄 자르기·주사위 내기·불붙은 배의 대상이 되면 카드 1장을 받아요. 손패 한도가 체력 +2예요.';
   hasInnateBarrel(): boolean {
     return true;
   }
-  drawOnDamage(): number {
+  drawWhenTargeted(): number {
+    return 1;
+  }
+  handLimitBonus(): number {
     return 2;
   }
 }
