@@ -25,7 +25,7 @@ export type JudgeReason = CardKind | 'seaMonster';
 export type CharacterId =
   | 'tom' | 'margo' | 'lou' | 'derrick' | 'orso' | 'nico' | 'hanna' | 'sila' | 'bibi' | 'bruno'
   | 'dorothy' | 'ori' | 'felix' | 'tara' | 'luca' | 'gordon' | 'kiki' | 'morgan'
-  | 'bartol' | 'pip' | 'jack' | 'rumbo';
+  | 'bartol' | 'pip' | 'jack' | 'rumbo' | 'polly';
 
 export interface CardView {
   id: CardId;

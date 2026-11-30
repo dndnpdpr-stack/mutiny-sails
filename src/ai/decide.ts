@@ -227,7 +227,21 @@ function decideTurn(view: PlayerView, mem: AiMemory): Action {
     const t = bestTarget(view, mem, h.targets ?? [], 1);
     if (t !== null) return play(h, t);
   }
+  const peek = pollyPeek(view, mem);
+  if (peek) return peek;
   return { type: 'endTurn' };
+}
+
+/** 폴리: 턴을 마치기 전, 어차피 버릴 넘치는 카드 2장으로 가장 헷갈리는 사람의 역할을 본다 */
+function pollyPeek(view: PlayerView, mem: AiMemory): Action | null {
+  const me = view.seats[view.you];
+  if (me.character !== 'polly' || view.abilityUsed) return null;
+  const unknown = othersAlive(view).filter((t) => view.seats[t].role === null);
+  const limit = me.hp;
+  if (unknown.length === 0 || view.myHand.length - 2 < limit) return null;
+  const junk = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind]).slice(0, 2);
+  const t = [...unknown].sort((a, b) => Math.abs(mem.foe(a)) - Math.abs(mem.foe(b)))[0];
+  return { type: 'useAbility', cardIds: junk.map((c) => c.id), target: t };
 }
 
 /** 엔진의 불붙은 배와 같은 규칙: 대상과 그 양옆(나 제외) */

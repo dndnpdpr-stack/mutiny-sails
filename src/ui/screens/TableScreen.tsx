@@ -11,7 +11,7 @@ import { PeekNote, PlankWarnNote, PromptNote, TargetCardNote, WeaponSwapNote, re
 import { CARD_CATALOG } from '../../engine/cards/catalog';
 import { CardInfoNote } from '../table/CardInfoNote';
 import { latestPeek, peekMemos } from '../table/peek';
-import { DorothyNote, KikiNote, dorothyTargets, kikiTargets } from '../table/AbilityNote';
+import { DorothyNote, KikiNote, PollyNote, dorothyTargets, kikiTargets, pollyTargets } from '../table/AbilityNote';
 import { seaEventTitle } from '../format';
 import type { SeaEventId } from '../../engine/seaEvents';
 import type { Spectate } from '../table/MyArea';
@@ -227,7 +227,9 @@ export function TableScreen(p: {
         ? { enabled: canAct && latest.myHand.some((c) => c.kind === 'rum') && dorothyTargets(latest).length > 0, onUse: openAbility }
         : latestMe.character === 'kiki'
           ? { enabled: canAct && latest.myHand.length > 0 && kikiTargets(latest).length > 0, onUse: openAbility }
-          : null;
+          : latestMe.character === 'polly'
+            ? { enabled: canAct && latest.myHand.length >= 2 && pollyTargets(latest).length > 0, onUse: openAbility }
+            : null;
 
   return (
     <CardInfoContext.Provider value={(card) => setInfo({ card, hand: false })}>
@@ -285,6 +287,7 @@ export function TableScreen(p: {
         <PromptNote view={latest} send={send} />
         {abilityOpen && myTurn && latestMe.character === 'dorothy' && <DorothyNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
         {abilityOpen && myTurn && latestMe.character === 'kiki' && <KikiNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
+        {abilityOpen && myTurn && latestMe.character === 'polly' && <PollyNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
         {newPeek && <PeekNote targetName={latest.seats[newPeek.target].name} card={newPeek.card} onClose={() => setPeekAck(newPeek.seq ?? 0)} />}
         {pick && (
           <TargetCardNote

@@ -277,3 +277,39 @@ describe('rumbo', () => {
     expect(handLimit(g, 0)).toBe(g.seats[0].hp + 3);
   });
 });
+
+describe('polly', () => {
+  it('discards 2 cards once a turn to secretly see a non-captain role', () => {
+    const g = game(['polly']);
+    expect(g.seats[0].maxHp).toBe(4); // 체력 3 + 선장 1
+    const [a, b, c, d] = setHand(g, 0, ['slash', 'dodge', 'rum', 'slash']);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [a.id, b.id], target: 1 }).ok).toBe(true);
+    expect(ids(g.discard)).toEqual(expect.arrayContaining([a.id, b.id]));
+    expect(g.events.find((e) => e.type === 'roleRevealed')).toMatchObject({ seat: 0, target: 1, role: 'rebel', visibleTo: [0] });
+    expect(buildView(g, 0, noAi).seats[1].role).toBe('rebel');
+    expect(buildView(g, 2, noAi).seats[1].role).toBeNull();
+    expect(g.apply(0, { type: 'useAbility', cardIds: [c.id, d.id], target: 2 }).ok).toBe(false);
+  });
+
+  it('needs exactly 2 different own cards and a living other', () => {
+    const g = game(['polly']);
+    const [p, q] = setHand(g, 0, ['slash', 'dodge']);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [p.id], target: 1 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [p.id, p.id], target: 1 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [p.id, q.id], target: 0 }).ok).toBe(false);
+    g.seats[2].alive = false;
+    expect(g.apply(0, { type: 'useAbility', cardIds: [p.id, q.id], target: 2 }).ok).toBe(false);
+  });
+
+  it('cannot peek at the captain', () => {
+    const g = makeGame(5, { characters: ['tom', 'polly', 'bruno', 'hanna', 'orso'], expansionCards: true });
+    g.start();
+    // 선장 턴을 넘겨 폴리(1번) 차례로
+    setHand(g, 0, []);
+    g.apply(0, { type: 'endTurn' });
+    while (g.pending()?.seat !== 1 || g.pending()?.kind !== 'turn') g.apply(g.pending()!.seat, defaultActionFor(g, g.pending()!));
+    const [a, b] = setHand(g, 1, ['slash', 'dodge']);
+    expect(g.apply(1, { type: 'useAbility', cardIds: [a.id, b.id], target: 0 }).ok).toBe(false);
+    expect(g.apply(1, { type: 'useAbility', cardIds: [a.id, b.id], target: 2 }).ok).toBe(true);
+  });
+});

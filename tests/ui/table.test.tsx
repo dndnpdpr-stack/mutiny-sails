@@ -443,6 +443,23 @@ describe('TableScreen', () => {
     expect(send).toHaveBeenCalledWith({ type: 'useAbility', cardIds: ['f1'], target: 3, targetCardId: 'b3' });
   });
 
+  it('polly throws away 2 hand cards and peeks at someone whose role is unknown', () => {
+    const seats = [0, 1, 2, 3, 4].map((i) => seat(i, i === 1 ? { character: 'polly' } : i === 4 ? { role: 'rebel' } : {}));
+    const v = makeView({ myHand: [card('f1', 'feast'), card('s1', 'slash'), card('d1', 'dodge')] }, seats);
+    const { send } = renderTable(v);
+    fireEvent.click(screen.getByText('능력 사용'));
+    const note = screen.getByRole('dialog', { name: /폴리/ });
+    const names = within(note).getAllByRole('button').map((b) => b.textContent);
+    expect(names).toEqual(expect.arrayContaining(['p2', 'p3']));
+    expect(names).not.toContain('p0'); // 선장
+    expect(names).not.toContain('p4'); // 이미 아는 사람
+    expect((within(note).getByRole('button', { name: 'p2' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(note).getByRole('button', { name: '선상 잔치' }));
+    fireEvent.click(within(note).getByRole('button', { name: '피하기' }));
+    fireEvent.click(within(note).getByRole('button', { name: 'p3' }));
+    expect(send).toHaveBeenCalledWith({ type: 'useAbility', cardIds: ['f1', 'd1'], target: 3 });
+  });
+
   it('judge choice says what the judgment is for', () => {
     renderTable(makeView({ pending: { kind: 'judgeChoice', seat: 1, options: [card('j1', 'rum', 'hearts'), card('j2', 'dodge', 'clubs')], reason: 'barrel' } }));
     expect(within(screen.getByRole('dialog')).getByText(/엄폐용 나무통 판정/)).toBeTruthy();

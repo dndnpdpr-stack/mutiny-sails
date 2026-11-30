@@ -145,6 +145,29 @@ class Dorothy extends Character {
   }
 }
 
+class Polly extends Character {
+  readonly id = 'polly';
+  readonly name = '수다쟁이 폴리';
+  readonly maxHp = 3;
+  readonly text = '내 턴에 1번, 손패 2장을 버리고 선장이 아닌 1명의 역할을 나만 몰래 봐요.';
+  canUseAbility(game: Game, me: SeatId, a: AbilityParams): string | null {
+    if (game.abilityUsedThisTurn) return ONCE;
+    if (a.cardIds.length !== 2 || a.cardIds[0] === a.cardIds[1] || !game.cardsInHand(me, a.cardIds)) return '버릴 손패 2장을 골라 주세요';
+    const t = a.target === undefined ? undefined : game.seats[a.target];
+    if (!t || !t.alive || a.target === me) return '역할을 볼 다른 사람을 골라 주세요';
+    if (t.role === 'captain') return '선장의 역할은 이미 모두 알아요';
+    return null;
+  }
+  useAbility(game: Game, me: SeatId, a: AbilityParams): void {
+    game.abilityUsedThisTurn = true;
+    const cards = a.cardIds.map((id) => game.removeFromHand(me, id)!);
+    for (const c of cards) game.discardCard(c);
+    game.emit({ type: 'discardCards', seat: me, cards: cards.map((c) => c.toView()) });
+    game.emit({ type: 'ability', seat: me, character: 'polly' });
+    game.revealRoleTo(me, a.target!);
+  }
+}
+
 class Ori extends Character {
   readonly id = 'ori';
   readonly name = '점쟁이 오르';
@@ -312,6 +335,7 @@ export const CHARACTERS: Record<CharacterId, Character> = {
   pip: new Pip(),
   jack: new Jack(),
   rumbo: new Rumbo(),
+  polly: new Polly(),
 };
 
 export const CHARACTER_IDS = Object.keys(CHARACTERS) as CharacterId[];
