@@ -360,8 +360,20 @@ export class Game {
     }
     const seat = (this.captainSeat() + i) % n;
     const taken = new Set(this.seats.filter((s) => s.characterChosen).map((s) => s.character.id));
-    const options = this.rng.shuffle(CHARACTER_IDS.filter((c) => !taken.has(c))).slice(0, 3);
-    this.pushInput({ kind: 'chooseCharacter', seat, options }, (a) => {
+    this.offerCharacters(i, seat, this.rng.shuffle(CHARACTER_IDS.filter((c) => !taken.has(c))).slice(0, 3), true);
+  }
+
+  /** 캐릭터 후보를 보여 준다. canReroll이면 한 번, 방금 본 것을 빼고 다시 뽑을 수 있다 */
+  private offerCharacters(i: number, seat: SeatId, options: CharacterId[], canReroll: boolean): void {
+    this.pushInput({ kind: 'chooseCharacter', seat, options, canReroll }, (a) => {
+      if (a.type === 'rerollCharacters') {
+        if (!canReroll) return '다시 뽑기는 한 번만 할 수 있어요';
+        const taken = new Set(this.seats.filter((s) => s.characterChosen).map((s) => s.character.id));
+        const pool = CHARACTER_IDS.filter((c) => !taken.has(c) && !options.includes(c));
+        if (pool.length === 0) return '다시 뽑을 캐릭터가 남아 있지 않아요';
+        this.offerCharacters(i, seat, this.rng.shuffle(pool).slice(0, 3), false);
+        return null;
+      }
       if (a.type !== 'chooseCharacter') return WRONG_ACTION;
       if (!options.includes(a.character)) return '제시된 캐릭터 중에서 골라 주세요';
       const s = this.seats[seat];

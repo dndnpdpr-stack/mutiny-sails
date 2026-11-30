@@ -18,6 +18,26 @@ function pick(g: Game, index = 0): CharacterId {
 }
 
 describe('character draft', () => {
+  it('lets each player reroll the three options once, avoiding the ones just shown', () => {
+    const g = fresh(5);
+    const p = g.pending();
+    if (p?.kind !== 'chooseCharacter') throw new Error();
+    expect(p.canReroll).toBe(true);
+    expect(g.apply(p.seat, { type: 'rerollCharacters' })).toEqual({ ok: true });
+    const q = g.pending();
+    if (q?.kind !== 'chooseCharacter') throw new Error();
+    expect(q.seat).toBe(p.seat);
+    expect(q.options).toHaveLength(3);
+    for (const o of q.options) expect(p.options).not.toContain(o);
+    expect(q.canReroll).toBe(false);
+    expect(g.apply(q.seat, { type: 'rerollCharacters' }).ok).toBe(false);
+    expect(g.apply(q.seat, { type: 'chooseCharacter', character: p.options[0] }).ok).toBe(false);
+    pick(g);
+    const r = g.pending();
+    if (r?.kind !== 'chooseCharacter') throw new Error();
+    expect(r.canReroll).toBe(true);
+  });
+
   it('starts with captain choosing between three distinct characters', () => {
     const g = fresh(5);
     const p = g.pending();

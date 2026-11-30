@@ -8,7 +8,10 @@ import type { PlayerView, Role, SeatView } from '../../src/engine/types';
 const ROLES = /선장|충성 선원|반란 선원|첩자/;
 
 // 지난번 인원 선택이 다음 테스트로 새지 않게
-beforeEach(() => localStorage.removeItem('mutiny.playerCount'));
+beforeEach(() => {
+  localStorage.removeItem('mutiny.playerCount');
+  localStorage.removeItem('mutiny.playerName');
+});
 
 describe('SetupScreen', () => {
   it('defaults to 5 players and starts with the typed name', () => {
@@ -29,6 +32,18 @@ describe('SetupScreen', () => {
     expect(screen.getByText('8명').closest('button')?.className).toMatch(/selected/);
     fireEvent.click(screen.getByText('출항'));
     expect(onStart.mock.calls[0][0]).toBe(8);
+  });
+
+  it('remembers the name from the last voyage', () => {
+    const { unmount } = render(<SetupScreen onStart={vi.fn()} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '  잭  ' } });
+    fireEvent.click(screen.getByText('출항'));
+    unmount();
+    const onStart = vi.fn();
+    render(<SetupScreen onStart={onStart} />);
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('잭');
+    fireEvent.click(screen.getByText('출항'));
+    expect(onStart.mock.calls[0][1]).toBe('잭');
   });
 
   it('ignores a broken saved player count', () => {
@@ -181,6 +196,26 @@ describe('DraftScreen', () => {
     render(<DraftScreen view={view} send={vi.fn()} />);
     expect(screen.getByText(/다른 선원들이 캐릭터를 고르는 중/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /고르기$/ })).toBeNull();
+  });
+
+  function pickView(canReroll: boolean) {
+    const seats = [0, 1].map((i) => ({
+      seat: i, name: `p${i}`, character: null, hp: 0, maxHp: 0, alive: true,
+      handCount: 0, equipment: [], role: null, isAi: i > 0,
+    })) as unknown as SeatView[];
+    return { you: 0, myRole: 'captain', myHand: [], seats, current: 0,
+      pending: { kind: 'chooseCharacter', seat: 0, options: ['margo', 'lou', 'tom'], canReroll }, hints: [], deckCount: 0,
+      discardTop: null, distances: {}, myRange: 1, abilityUsed: false, events: [], winner: null } as unknown as PlayerView;
+  }
+
+  it('offers a one-time reroll of the three characters', () => {
+    const send = vi.fn();
+    const { unmount } = render(<DraftScreen view={pickView(true)} send={send} />);
+    fireEvent.click(screen.getByRole('button', { name: /다시 뽑기/ }));
+    expect(send).toHaveBeenCalledWith({ type: 'rerollCharacters' });
+    unmount();
+    render(<DraftScreen view={pickView(false)} send={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /다시 뽑기/ })).toBeNull();
   });
 });
 

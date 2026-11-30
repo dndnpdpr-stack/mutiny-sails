@@ -63,6 +63,11 @@ export function DraftScreen({ view, send }: { view: PlayerView; send: (a: Action
                 <CharacterCard key={id} id={id} onClick={() => send({ type: 'chooseCharacter', character: id })} />
               ))}
             </div>
+            {pick.canReroll && (
+              <button type="button" className="secondary draft-reroll" onClick={() => send({ type: 'rerollCharacters' })}>
+                🔄 다시 뽑기 (1번 남음)
+              </button>
+            )}
           </>
         ) : (
           <>

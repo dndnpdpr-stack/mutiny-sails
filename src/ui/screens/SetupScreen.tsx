@@ -32,6 +32,17 @@ function loadCount(): number {
   }
 }
 
+const NAME_KEY = 'mutiny.playerName';
+
+/** 지난번 출항 때 쓴 이름. 처음이면 빈칸 */
+function loadName(): string {
+  try {
+    return (localStorage.getItem(NAME_KEY) ?? '').slice(0, 12);
+  } catch {
+    return '';
+  }
+}
+
 function loadDifficulty(): Difficulty {
   try {
     const v = localStorage.getItem(DIFFICULTY_KEY);
@@ -62,7 +73,7 @@ export function SetupScreen({ onStart }: { onStart: (playerCount: number, name: 
       // 저장이 막혀 있으면 이번만
     }
   };
-  const [name, setName] = useState('');
+  const [name, setName] = useState(loadName);
   const [guide, setGuide] = useState(false);
   const [record, setRecord] = useState(loadRecord);
   const [showRecord, setShowRecord] = useState(false);
@@ -134,7 +145,13 @@ export function SetupScreen({ onStart }: { onStart: (playerCount: number, name: 
           </button>
           <button type="button" className="primary" onClick={() => {
               if (showFsOption && autoFs) enterFullscreen();
-              onStart(count, name.trim(), { seaEvents: sea, expansionCards: expansion, difficulty });
+              const trimmed = name.trim();
+              try {
+                localStorage.setItem(NAME_KEY, trimmed);
+              } catch {
+                // 저장이 막혀 있으면 이번만
+              }
+              onStart(count, trimmed, { seaEvents: sea, expansionCards: expansion, difficulty });
             }}>
             출항
           </button>

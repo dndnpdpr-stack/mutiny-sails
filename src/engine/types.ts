@@ -52,6 +52,8 @@ export type Action =
   | { type: 'chooseDrawSource'; fromDiscard: boolean }
   /** 캐릭터 뽑기 */
   | { type: 'chooseCharacter'; character: CharacterId }
+  /** 캐릭터 후보 3장을 한 번 다시 뽑기 */
+  | { type: 'rerollCharacters' }
   /** 엎어 둔 역할 카드 중 하나 뽑기 */
   | { type: 'drawRole'; slot: number };
 
@@ -73,7 +75,8 @@ export type PendingView =
   | { kind: 'drawSource'; seat: SeatId }
   /** 점쟁이 오르: card는 본인에게만 채워진다 */
   | { kind: 'fortune'; seat: SeatId; card: CardView | null }
-  | { kind: 'chooseCharacter'; seat: SeatId; options: CharacterId[] }
+  /** canReroll: 아직 다시 뽑기를 쓰지 않았는지 */
+  | { kind: 'chooseCharacter'; seat: SeatId; options: CharacterId[]; canReroll: boolean }
   /** slots: 아직 남은 역할 카드 자리 번호 (내용은 비공개) */
   | { kind: 'drawRole'; seat: SeatId; slots: number[] };
 

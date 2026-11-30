@@ -45,7 +45,7 @@ describe('decide draft', () => {
     const g = new Game({ seed: 1, names: ['A', 'B', 'C', 'D'] });
     g.start();
     const base = buildView(g, g.pending()!.seat, () => true);
-    const view = { ...base, pending: { kind: 'chooseCharacter' as const, seat: base.you, options: ['margo', 'orso'] as CharacterId[] } };
+    const view = { ...base, pending: { kind: 'chooseCharacter' as const, seat: base.you, options: ['margo', 'orso'] as CharacterId[], canReroll: true } };
     expect(decide(view, new AiMemory(), rng())).toEqual({ type: 'chooseCharacter', character: 'orso' });
   });
 });
