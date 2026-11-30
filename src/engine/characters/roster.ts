@@ -251,7 +251,7 @@ class Pip extends Character {
   readonly id = 'pip';
   readonly name = '견습생 핍';
   readonly maxHp = 2;
-  readonly text = '칼질·포격을 받을 때 판정: ♥이면 피해요. 피해를 받을 때마다 카드 2장을 받아요.';
+  readonly text = '칼질·포격을 받을 때 2장을 뒤집어 ♥가 하나라도 있으면 피해요. 피해를 받을 때마다 카드 2장을 받아요.';
   hasInnateBarrel(): boolean {
     return true;
   }

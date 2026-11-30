@@ -67,7 +67,7 @@ export abstract class Character {
   resistsTakes(): boolean {
     return false;
   }
-  /** 핍: 나무통을 몸에 단 것처럼 칼질·포격을 받을 때 먼저 판정 */
+  /** 핍: 칼질·포격을 받을 때 먼저 2장 판정(♥가 하나라도 있으면 피함) */
   hasInnateBarrel(): boolean {
     return false;
   }

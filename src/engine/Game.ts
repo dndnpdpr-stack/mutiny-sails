@@ -665,7 +665,7 @@ export class Game {
       this.emit({ type: 'ability', seat: target, character: ch.id });
       judge(this, target, 'barrel', isHeart, (dodged) => {
         if (!dodged) barrelThen();
-      });
+      }, true);
       return;
     }
     barrelThen();
