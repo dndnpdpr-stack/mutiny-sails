@@ -98,8 +98,10 @@ export function EffectLayer(p: { effects: Effect[]; speed: 1 | 2; batchKey: numb
     const timers: ReturnType<typeof setTimeout>[] = [];
     effectsRef.current.forEach((effect, id) => {
       const end = effect.at + effect.ms;
-      if (end <= c.elapsed) return;
-      if (!c.started.has(id)) {
+      const run = c.started.get(id);
+      // 이미 화면에 나온 효과는 처음 배속으로 계속 움직이므로, 묶음 시간으로 끝났어도 지우는 타이머는 다시 잡는다
+      if (!run && end <= c.elapsed) return;
+      if (!run) {
         timers.push(
           setTimeout(() => {
             const path = resolve(effect);
@@ -111,13 +113,18 @@ export function EffectLayer(p: { effects: Effect[]; speed: 1 | 2; batchKey: numb
         );
       }
       // 이미 날아가는 중인 효과는 framer 애니메이션이 처음 배속 그대로 계속되므로, 제거도 그 기준으로 맞춘다
-      const run = c.started.get(id);
       const removeIn = run ? Math.max(0, effect.ms / run.speed - (now - run.t)) : (end - c.elapsed) / p.speed;
       timers.push(setTimeout(() => setLive((l) => l.filter((x) => x.id !== id)), removeIn));
     });
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.batchKey, p.speed]);
+
+  // 새 묶음 없이 효과가 비면(빨리 감기·연출 끄기로 건너뜀) 남아 있던 카드도 치운다
+  const empty = p.effects.length === 0;
+  useLayoutEffect(() => {
+    if (empty) setLive([]);
+  }, [empty]);
 
   return (
     <div className="effect-layer" aria-hidden="true">

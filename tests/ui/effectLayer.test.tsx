@@ -144,4 +144,24 @@ describe('EffectLayer', () => {
     act(() => { vi.advanceTimersByTime(125); });
     expect(count(container, 'fly')).toBe(0);
   });
+
+  it('still removes a flying card when the speed changes twice while it is in the air', () => {
+    const { container, again } = setup([fly(0)]);
+    act(() => { vi.advanceTimersByTime(300); });
+    again([fly(0)], 2, 1);
+    act(() => { vi.advanceTimersByTime(100); });
+    // 묶음 시간으로는 이미 끝났지만(300 + 100×2) 화면의 카드는 처음 배속으로 아직 날아가는 중
+    again([fly(0)], 1, 1);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(count(container, 'fly')).toBe(0);
+  });
+
+  it('clears flying cards when the effects are dropped without a new batch (fast forward)', () => {
+    const { container, again } = setup([fly(0)]);
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(count(container, 'fly')).toBe(1);
+    again([], 1, 1);
+    act(() => { vi.advanceTimersByTime(0); });
+    expect(count(container, 'fly')).toBe(0);
+  });
 });
