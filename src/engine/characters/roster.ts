@@ -197,16 +197,9 @@ class Ori extends Character {
   readonly id = 'ori';
   readonly name = '점쟁이 오르';
   readonly maxHp = 3;
-  readonly text = '내 턴 시작 시 덱 맨 위 카드를 보고, 그대로 두거나 맨 밑으로 보내요.';
-  onTurnStartBeforeDraw(game: Game, me: SeatId): void {
-    const top = game.peekTop();
-    if (!top) return;
-    game.pushInput({ kind: 'fortune', seat: me, card: top.toView() }, (a) => {
-      if (a.type !== 'fortune') return '덱 맨 위 카드를 둘지 보낼지 골라 주세요';
-      if (a.toBottom) game.deck.unshift(game.deck.pop()!);
-      game.emit({ type: 'ability', seat: me, character: 'ori' });
-      return null;
-    });
+  readonly text = '뽑기 단계에 덱 위 3장을 보고 2장을 가져와요. 남은 1장은 덱 맨 위에 둬요.';
+  scoutsDraw(): boolean {
+    return true;
   }
 }
 
@@ -254,24 +247,31 @@ class Kiki extends Character {
   readonly id = 'kiki';
   readonly name = '원숭이 조련사 키키';
   readonly maxHp = 3;
-  readonly text = '내 턴에 1번, 손패 1장을 버리고 아무나 1명의 장비 1장을 버리게 해요.';
+  readonly text = '내 턴에 1번, 거리와 상관없이 1명의 손패 1장을 무작위로 훔치고, 대신 내 손패 1장을 줘요.';
   canUseAbility(game: Game, me: SeatId, a: AbilityParams): string | null {
     if (game.abilityUsedThisTurn) return ONCE;
     const cards = game.cardsInHand(me, a.cardIds);
-    if (!cards || cards.length !== 1) return '버릴 손패 1장을 골라 주세요';
+    if (!cards || cards.length !== 1) return '줄 내 손패 1장을 골라 주세요';
     const t = a.target === undefined ? undefined : game.seats[a.target];
-    if (!t || !t.alive) return '장비를 버리게 할 사람을 골라 주세요';
-    if (!t.equipment.some((c) => c.id === a.targetCardId)) return '그 사람의 장비 중에서 골라 주세요';
+    if (!t || !t.alive || a.target === me) return '훔쳐 올 다른 사람을 골라 주세요';
+    if (t.hand.length === 0) return '그 사람은 손패가 없어요';
     return null;
   }
   useAbility(game: Game, me: SeatId, a: AbilityParams): void {
     game.abilityUsedThisTurn = true;
+    const target = a.target!;
     const mine = game.removeFromHand(me, a.cardIds[0])!;
-    const gear = game.removeEquipment(a.target!, a.targetCardId!)!;
-    game.discardCard(mine);
-    game.discardCard(gear);
-    game.emit({ type: 'discardCards', seat: me, cards: [mine.toView()] });
-    game.emit({ type: 'discardCards', seat: a.target!, cards: [gear.toView()] });
+    const hand = game.seats[target].hand;
+    const stolen = hand.splice(game.rng.int(hand.length), 1)[0];
+    game.seats[me].hand.push(stolen);
+    game.seats[target].hand.push(mine);
+    const involved = [me, target];
+    const others = game.seats.map((s) => s.seat).filter((s) => !involved.includes(s));
+    game.emit({ type: 'ability', seat: me, character: 'kiki' });
+    game.emit({ type: 'steal', from: target, to: me, card: null, visibleTo: others });
+    game.emit({ type: 'steal', from: target, to: me, card: stolen.toView(), visibleTo: involved });
+    game.emit({ type: 'steal', from: me, to: target, card: null, visibleTo: others });
+    game.emit({ type: 'steal', from: me, to: target, card: mine.toView(), visibleTo: involved });
   }
 }
 

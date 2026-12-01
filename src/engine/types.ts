@@ -39,7 +39,6 @@ export type Action =
   /** 캐릭터 능력: 데릭(칼질 2장), 도로시(럼주 + 대상), 키키(손패 1장 + 대상 + 대상 장비) */
   | { type: 'useAbility'; cardIds: CardId[]; target?: SeatId; targetCardId?: CardId }
   /** 점쟁이 오르: 덱 맨 위를 맨 밑으로 보낼지 */
-  | { type: 'fortune'; toBottom: boolean }
   | { type: 'endTurn' }
   /** 피하기/칼질/럼주 내기. [] = 안 냄(맞기·포기) */
   | { type: 'respond'; cardIds: CardId[] }
@@ -78,7 +77,8 @@ export type PendingView =
   | { kind: 'passKeg'; seat: SeatId }
   | { kind: 'drawSource'; seat: SeatId }
   /** 점쟁이 오르: card는 본인에게만 채워진다 */
-  | { kind: 'fortune'; seat: SeatId; card: CardView | null }
+  /** 오르: 덱 위 cards 중 keep장을 respond로 고른다. 남은 카드는 덱 맨 위로. cards는 본인에게만 채워진다 */
+  | { kind: 'scout'; seat: SeatId; cards: CardView[]; keep: number }
   /** canReroll: 아직 다시 뽑기를 쓰지 않았는지 */
   | { kind: 'chooseCharacter'; seat: SeatId; options: CharacterId[]; canReroll: boolean }
   /** slots: 아직 남은 역할 카드 자리 번호 (내용은 비공개) */

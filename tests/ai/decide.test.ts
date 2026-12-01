@@ -164,15 +164,16 @@ describe('fire ship targeting', () => {
 describe('new character abilities', () => {
   const chars = (first: CharacterId): CharacterId[] => [first, 'bruno', 'hanna', 'orso', 'tom'];
 
-  it('ori keeps a valuable top card and sends a weak one to the bottom', () => {
+  it('ori keeps the 2 most useful cards and leaves the weakest on top', () => {
     const g = makeGame(5, { characters: chars('ori') });
-    g.deck.push(...[giveHand(g, 1, 'rum')].map((c) => g.seats[1].hand.splice(g.seats[1].hand.indexOf(c), 1)[0]));
     g.start();
-    expect(decide(buildView(g, 0, () => true), new AiMemory(), rng())).toEqual({ type: 'fortune', toBottom: false });
-    const g2 = makeGame(5, { characters: chars('ori') });
-    g2.deck.push(...[giveHand(g2, 1, 'powderKeg')].map((c) => g2.seats[1].hand.splice(g2.seats[1].hand.indexOf(c), 1)[0]));
-    g2.start();
-    expect(decide(buildView(g2, 0, () => true), new AiMemory(), rng())).toEqual({ type: 'fortune', toBottom: true });
+    const p = g.pending();
+    if (p?.kind !== 'scout') throw new Error('expected scout');
+    p.cards[0] = { ...p.cards[0], kind: 'powderKeg' };
+    p.cards[1] = { ...p.cards[1], kind: 'rum' };
+    p.cards[2] = { ...p.cards[2], kind: 'dodge' };
+    const view = { ...buildView(g, 0, () => true), pending: p };
+    expect(decide(view, new AiMemory(), rng())).toEqual({ type: 'respond', cardIds: [p.cards[1].id, p.cards[2].id] });
   });
 
   it('dorothy, as captain, spends 2 weak cards to heal a hurt crew member who looks loyal', () => {
@@ -197,14 +198,14 @@ describe('new character abilities', () => {
     expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'chooseSeat', target: 4 });
   });
 
-  it('kiki trades a weak card for an enemy barrel', () => {
+  it('kiki trades a weak card for a random card of a suspected enemy', () => {
     const g = makeGame(5, { characters: chars('kiki') });
     g.start();
     const [feast] = setHand(g, 0, ['feast']);
-    const barrel = giveEquipFor(g, 1, 'barrel');
+    setHand(g, 1, ['rum', 'dodge']);
     const mem = new AiMemory();
     mem.captainFoe[1] = 4;
-    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'useAbility', cardIds: [feast.id], target: 1, targetCardId: barrel.id });
+    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'useAbility', cardIds: [feast.id], target: 1 });
   });
 });
 

@@ -59,6 +59,10 @@ export abstract class Character {
   drawsOnQuietTurn(): boolean {
     return false;
   }
+  /** 오르: 뽑기 단계에 1장 더 보고 그중 뽑을 장수만큼 고른다 (남은 카드는 덱 맨 위로) */
+  scoutsDraw(): boolean {
+    return false;
+  }
   /** 도로시: 내가 럼주를 마시면 다른 1명도 같이 회복시킬 수 있다 */
   sharesRum(): boolean {
     return false;

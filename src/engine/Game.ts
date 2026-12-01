@@ -235,12 +235,6 @@ export class Game {
     return this.winner !== null && !!b && b.state === 'claimed' && this.seats[b.hunter].alive;
   }
 
-  /** 덱 맨 위 카드 (비었으면 버린 카드를 섞어 채운다). 꺼내지 않는다 */
-  peekTop(): Card | undefined {
-    if (this.deck.length === 0 && this.discard.length > 0) this.deck = this.rng.shuffle(this.discard.splice(0));
-    return this.deck.at(-1);
-  }
-
   /** 고든처럼 빼앗기 카드에 버티는 캐릭터면 판정(♥·♦이면 무효), 아니면 바로 effect */
   unlessResisted(target: SeatId, kind: CardKind, effect: () => void): void {
     const ch = this.seats[target].character;
@@ -504,6 +498,24 @@ export class Game {
 
   protected drawPhase(seat: SeatId): void {
     const n = drawCount(this, seat);
+    if (this.seats[seat].character.scoutsDraw() && n > 0) {
+      const seen = this.draw(n + 1);
+      if (seen.length <= n) {
+        this.giveCards(seat, seen);
+        return;
+      }
+      this.pushInput({ kind: 'scout', seat, cards: seen.map((c) => c.toView()), keep: n }, (a) => {
+        if (a.type !== 'respond' || a.cardIds.length !== n || new Set(a.cardIds).size !== n) return `가져갈 ${n}장을 골라 주세요`;
+        const kept = seen.filter((c) => a.cardIds.includes(c.id));
+        if (kept.length !== n) return '본 카드 중에서 골라 주세요';
+        // 남은 카드는 덱 맨 위로 (다음에 뽑는 사람이 받는다)
+        for (const c of seen) if (!kept.includes(c)) this.deck.push(c);
+        this.emit({ type: 'ability', seat, character: this.seats[seat].character.id });
+        this.giveCards(seat, kept);
+        return null;
+      });
+      return;
+    }
     if (this.seats[seat].character.offersDiscardDraw() && this.discard.length > 0 && n > 0) {
       this.pushInput({ kind: 'drawSource', seat }, (a) => {
         if (a.type !== 'chooseDrawSource') return WRONG_ACTION;

@@ -262,7 +262,6 @@ function fireVictims(view: PlayerView, target: SeatId): SeatId[] {
   return [...new Set([target, right, left])].filter((s) => s !== view.you);
 }
 
-const GEAR_TO_REMOVE: CardKind[] = ['barrel', 'leatherCoat', 'deckCannon', 'longMusket', 'musket', 'harpoon', 'pistol', 'twinPistols', 'dinghy', 'spyglass', 'luckyCoin', 'compass', 'blackFlag'];
 
 /** 도로시·키키처럼 턴에 직접 쓰는 능력 */
 function abilityAction(view: PlayerView, mem: AiMemory): Action | null {
@@ -280,15 +279,13 @@ function abilityAction(view: PlayerView, mem: AiMemory): Action | null {
     return heal(allies.sort((a, b) => targetScore(view, mem, a) - targetScore(view, mem, b))[0]);
   }
   if (me.character === 'kiki') {
+    // 값싼 카드 1장을 주고, 적으로 보이는 사람 중 손패가 많은 사람에게서 훔친다
     const junk = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind])[0];
     if (!junk || KEEP_VALUE[junk.kind] > 4) return null;
-    const withGear = others.filter((t) => view.seats[t].equipment.some((c) => GEAR_TO_REMOVE.includes(c.kind)));
-    const t = bestTarget(view, mem, withGear, 1);
+    const pool = others.filter((t) => view.seats[t].handCount >= 2);
+    const t = bestTarget(view, mem, pool, 1);
     if (t === null) return null;
-    const gear = [...view.seats[t].equipment]
-      .filter((c) => GEAR_TO_REMOVE.includes(c.kind))
-      .sort((a, b) => GEAR_TO_REMOVE.indexOf(a.kind) - GEAR_TO_REMOVE.indexOf(b.kind))[0];
-    return { type: 'useAbility', cardIds: [junk.id], target: t, targetCardId: gear.id };
+    return { type: 'useAbility', cardIds: [junk.id], target: t };
   }
   return null;
 }
@@ -368,8 +365,8 @@ export function fallbackAction(view: PlayerView): Action | null {
       return { type: 'chooseCharacter', character: p.options[0] };
     case 'drawRole':
       return { type: 'drawRole', slot: p.slots[0] };
-    case 'fortune':
-      return { type: 'fortune', toBottom: false };
+    case 'scout':
+      return { type: 'respond', cardIds: p.cards.slice(0, p.keep).map((c) => c.id) };
   }
 }
 
@@ -446,8 +443,11 @@ export function decide(view: PlayerView, mem: AiMemory, rng: Rng, level?: Diffic
     }
     case 'drawRole':
       return { type: 'drawRole', slot: p.slots[rng.int(p.slots.length)] };
-    case 'fortune':
-      return { type: 'fortune', toBottom: !!p.card && KEEP_VALUE[p.card.kind] < 5 };
+    case 'scout': {
+      // 가장 쓸모 있는 카드를 갖고, 가장 쓸모없는 카드를 다음 사람에게 남긴다
+      const best = [...p.cards].sort((a, b) => KEEP_VALUE[b.kind] - KEEP_VALUE[a.kind]).slice(0, p.keep);
+      return { type: 'respond', cardIds: best.map((c) => c.id) };
+    }
     default:
       return fallbackAction(view);
   }

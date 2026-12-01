@@ -56,25 +56,30 @@ describe('dorothy', () => {
 });
 
 describe('ori', () => {
-  it('looks at the top card before drawing and may send it to the bottom; others cannot see it', () => {
+  it('sees 3 cards in the draw step, keeps 2 and leaves the third on top; others cannot see them', () => {
     const g = makeGame(5, { characters: ['ori', 'bruno', 'hanna', 'orso', 'tom'] });
-    const top = g.deck.at(-1)!;
     g.start();
-    expect(g.pending()).toEqual({ kind: 'fortune', seat: 0, card: top.toView() });
-    expect(buildView(g, 1, noAi).pending).toEqual({ kind: 'fortune', seat: 0, card: null });
-    expect(g.apply(0, { type: 'fortune', toBottom: true }).ok).toBe(true);
-    expect(g.deck[0].id).toBe(top.id);
-    expect(g.seats[0].hand.some((c) => c.id === top.id)).toBe(false);
+    const p = g.pending();
+    if (p?.kind !== 'scout') throw new Error('expected scout');
+    expect(p.cards).toHaveLength(3);
+    expect(p.keep).toBe(2);
+    expect(buildView(g, 1, noAi).pending).toMatchObject({ kind: 'scout', cards: [] });
+    const [a, b, c] = p.cards;
+    expect(g.apply(0, { type: 'respond', cardIds: [a.id] }).ok).toBe(false);
+    expect(g.apply(0, { type: 'respond', cardIds: [a.id, 'nope'] }).ok).toBe(false);
+    expect(g.apply(0, { type: 'respond', cardIds: [a.id, c.id] }).ok).toBe(true);
+    expect(ids(g.seats[0].hand)).toEqual(expect.arrayContaining([a.id, c.id]));
+    expect(ids(g.seats[0].hand)).not.toContain(b.id);
+    expect(g.deck.at(-1)!.id).toBe(b.id);
     expect(g.pending()).toEqual({ kind: 'turn', seat: 0 });
   });
 
-  it('keeping it means drawing it', () => {
+  it('the default keeps the first cards', () => {
     const g = makeGame(5, { characters: ['ori', 'bruno', 'hanna', 'orso', 'tom'] });
-    const top = g.deck.at(-1)!;
     g.start();
-    expect(defaultActionFor(g, g.pending()!)).toEqual({ type: 'fortune', toBottom: false });
-    g.apply(0, { type: 'fortune', toBottom: false });
-    expect(g.seats[0].hand.some((c) => c.id === top.id)).toBe(true);
+    const p = g.pending();
+    if (p?.kind !== 'scout') throw new Error('expected scout');
+    expect(defaultActionFor(g, p)).toEqual({ type: 'respond', cardIds: [p.cards[0].id, p.cards[1].id] });
   });
 });
 
@@ -144,21 +149,24 @@ describe('gordon', () => {
 });
 
 describe('kiki', () => {
-  it('discards a hand card to make anyone discard one equipment card, once per turn', () => {
+  it('gives one of her cards and steals a random card from anyone, once per turn', () => {
     const g = game(['kiki']);
-    const barrel = giveEquip(g, 2, 'barrel');
-    const [junk, junk2] = setHand(g, 0, ['feast', 'brawl']);
-    expect(g.apply(0, { type: 'useAbility', cardIds: [junk.id], target: 2, targetCardId: barrel.id }).ok).toBe(true);
-    expect(g.seats[2].equipment).toHaveLength(0);
-    expect(ids(g.discard)).toEqual(expect.arrayContaining([junk.id, barrel.id]));
-    giveEquip(g, 3, 'dinghy');
-    expect(g.apply(0, { type: 'useAbility', cardIds: [junk2.id], target: 3, targetCardId: g.seats[3].equipment[0].id }).ok).toBe(false);
+    const [mine, other] = setHand(g, 0, ['feast', 'brawl']);
+    const [theirs] = setHand(g, 3, ['rum']);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [mine.id], target: 3 }).ok).toBe(true);
+    expect(ids(g.seats[3].hand)).toEqual([mine.id]);
+    expect(ids(g.seats[0].hand)).toEqual(expect.arrayContaining([other.id, theirs.id]));
+    const outsider = g.events.filter((e) => e.type === 'steal' && e.visibleTo?.includes(2));
+    expect(outsider.every((e) => e.type === 'steal' && e.card === null)).toBe(true);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [other.id], target: 2 }).ok).toBe(false);
   });
 
-  it('needs an equipment card of the target', () => {
+  it('needs a target with cards, not herself', () => {
     const g = game(['kiki']);
-    const [junk] = setHand(g, 0, ['feast']);
-    expect(g.apply(0, { type: 'useAbility', cardIds: [junk.id], target: 2, targetCardId: 'nope' }).ok).toBe(false);
+    const [mine] = setHand(g, 0, ['feast']);
+    setHand(g, 2, []);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [mine.id], target: 2 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [mine.id], target: 0 }).ok).toBe(false);
   });
 });
 

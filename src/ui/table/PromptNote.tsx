@@ -282,20 +282,29 @@ export function PromptNote({ view, send }: { view: PlayerView; send: (a: Action)
         </button>
       ));
       break;
-    case 'fortune':
-      title = '🔮 덱 맨 위 카드예요';
+    case 'scout': {
+      title = `🔮 가져갈 ${p.keep}장을 고르세요 (남은 카드는 덱 맨 위로)`;
+      const ready = picked.length === p.keep;
       body = (
         <>
-          {p.card && (
-            <div className="note-cards">
-              <CardFace card={p.card} />
-            </div>
-          )}
-          <button type="button" onClick={() => send({ type: 'fortune', toBottom: false })}>그대로 두기</button>
-          <button type="button" onClick={() => send({ type: 'fortune', toBottom: true })}>맨 밑으로</button>
+          <div className="note-cards">
+            {p.cards.map((c) => (
+              <CardFace
+                key={c.id}
+                card={c}
+                size="sm"
+                selected={picked.includes(c.id)}
+                onClick={() => setPicked(picked.includes(c.id) ? picked.filter((x) => x !== c.id) : picked.length < p.keep ? [...picked, c.id] : picked)}
+              />
+            ))}
+          </div>
+          <button type="button" disabled={!ready} onClick={() => respond(picked)}>
+            가져가기 ({picked.length}/{p.keep})
+          </button>
         </>
       );
       break;
+    }
     case 'drawSource':
       title = '첫 장을 어디서 뽑을까요?';
       body = (
