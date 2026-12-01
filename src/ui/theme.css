@@ -151,6 +151,7 @@ body { margin: 0; background: #3a2412; }
 .setup .count { display: flex; gap: 8px; }
 .count-card { font-family: var(--font); width: 64px; height: 84px; border: 2px solid #7a4e24; border-radius: 8px; background: #fffaf0; cursor: pointer; font-size: 18px; }
 .count-card.selected { background: #ffe08a; box-shadow: 0 0 10px var(--gold); transform: translateY(-4px); }
+.card-info-reason { color: #b3261e; font-weight: 600; margin: 4px 0 0; }
 .draft-options { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 .draft-rows { list-style: none; padding: 0; margin: 0; width: 100%; }
 .draft-rows li { display: flex; justify-content: space-between; padding: 2px 8px; }

@@ -1,7 +1,7 @@
 import type { GameEvent, PendingView, PlayerView, SeatId } from '../engine/types';
 import type { Game } from '../engine/Game';
 import { distance, weaponRange } from '../engine/rules';
-import { playHints } from '../engine/legal';
+import { blockedReasons, playHints } from '../engine/legal';
 
 const EVENT_LIMIT = 100;
 
@@ -53,6 +53,7 @@ export function buildView(game: Game, seat: SeatId, isAi: (s: SeatId) => boolean
     current: game.current,
     pending: maskPending(game.pending(), seat),
     hints: playHints(game, seat),
+    blocked: blockedReasons(game, seat),
     deckCount: game.deck.length,
     discardTop: game.discard.at(-1)?.toView() ?? null,
     distances,

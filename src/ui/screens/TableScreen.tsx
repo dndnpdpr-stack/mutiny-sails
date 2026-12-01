@@ -287,7 +287,12 @@ export function TableScreen(p: {
         />
 
         {infoCard && (!info?.hand || (me.alive && !pick)) && (
-          <CardInfoNote card={infoCard} onPlay={infoHint && infoHint.targets === null ? () => playNow(infoCard.id) : null} onClose={closeInfo} />
+          <CardInfoNote
+            card={infoCard}
+            onPlay={infoHint && infoHint.targets === null ? () => playNow(infoCard.id) : null}
+            reason={info?.hand && !infoHint ? latest.blocked?.[infoCard.id] ?? null : null}
+            onClose={closeInfo}
+          />
         )}
         <PromptNote view={latest} send={send} />
         {abilityOpen && myTurn && latestMe.character === 'dorothy' && <DorothyNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}

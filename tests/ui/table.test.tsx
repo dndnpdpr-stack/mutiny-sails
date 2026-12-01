@@ -241,6 +241,13 @@ describe('TableScreen', () => {
       expect(info()).toBeNull();
     });
 
+    it('shows why a card cannot be played right now', () => {
+      renderTable(makeView({ myHand: [card('r1', 'rum')], hints: [], blocked: { r1: '보급 부족: 럼주는 쓰러질 때만 쓸 수 있어요' } }));
+      fireEvent.contextMenu(handCard('럼주'));
+      expect(within(info()!).getByText(/지금은 쓸 수 없어요: 보급 부족/)).toBeTruthy();
+      expect(within(info()!).queryByRole('button', { name: '내기' })).toBeNull();
+    });
+
     it('Escape closes the card info', () => {
       renderTable(makeView({ myHand: [card('r1', 'rum')], hints: [rumHint] }));
       fireEvent.contextMenu(handCard('럼주'));

@@ -160,6 +160,8 @@ export interface PlayerView {
   current: SeatId;
   pending: PendingView | null;
   hints: PlayHint[];
+  /** 내 턴에 낼 수 없는 손패 카드와 그 이유 */
+  blocked?: Record<CardId, string>;
   deckCount: number;
   discardTop: CardView | null;
   /** 나에서 각 살아있는 자리까지의 거리 */

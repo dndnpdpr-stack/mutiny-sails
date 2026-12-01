@@ -1,11 +1,27 @@
 import { Game } from '../../src/engine/Game';
 import type { CharacterId } from '../../src/engine/types';
 import { buildView } from '../../src/host/view';
-import { makeGame, startPastRoles } from '../engine/helpers';
+import { makeGame, setHand, startPastRoles } from '../engine/helpers';
 
 const noAi = () => false;
 
 describe('buildView', () => {
+  it('tells why a card in my hand cannot be played on my turn', () => {
+    const g = makeGame(5);
+    g.start();
+    const [slash, dodge, rum] = setHand(g, 0, ['slash', 'dodge', 'rum']);
+    g.seats[0].hp = g.seats[0].maxHp;
+    const v = buildView(g, 0, noAi);
+    expect(v.hints.some((h) => h.cardId === slash.id)).toBe(true);
+    expect(v.blocked?.[slash.id]).toBeUndefined();
+    expect(v.blocked?.[dodge.id]).toBe('피하기는 공격을 받았을 때만 낼 수 있어요');
+    expect(v.blocked?.[rum.id]).toBe('이미 체력이 가득해요');
+    g.modifiers.push({ rumOnlyWhenDying: true } as never);
+    g.seats[0].hp = 1;
+    expect(buildView(g, 0, noAi).blocked?.[rum.id]).toBe('보급 부족: 럼주는 쓰러질 때만 쓸 수 있어요');
+    expect(buildView(g, 1, noAi).blocked).toEqual({});
+  });
+
   it('hides roles except captain and the dead', () => {
     const g = makeGame(5);
     g.start();
