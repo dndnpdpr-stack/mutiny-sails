@@ -120,6 +120,11 @@ export function TableScreen(p: {
   const closeInfo = () => setInfo(null);
   const newPeek = latestPeek(latest.events, latest.you, peekAck);
   const memos = peekMemos(latest.events, latest.you);
+  // 마고가 바꿀지 고르는 창이 엿본 카드를 보여 주니, 그 엿보기는 따로 띄우지 않고 확인한 것으로 친다
+  const mySwap = latest.pending?.kind === 'peekSwap' && latest.pending.seat === latest.you;
+  useEffect(() => {
+    if (mySwap && newPeek) setPeekAck(newPeek.seq ?? 0);
+  }, [mySwap, newPeek]);
 
   const flags = useEffectFlags(p.effects, p.speed, p.batchKey);
   const seaBanner = useSeaBanner(p.effects, p.batchKey);
@@ -288,7 +293,7 @@ export function TableScreen(p: {
         {abilityOpen && myTurn && latestMe.character === 'dorothy' && <DorothyNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
         {abilityOpen && myTurn && latestMe.character === 'kiki' && <KikiNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
         {abilityOpen && myTurn && latestMe.character === 'polly' && <PollyNote view={latest} send={send} onClose={() => setAbilityOpen(false)} />}
-        {newPeek && <PeekNote targetName={latest.seats[newPeek.target].name} card={newPeek.card} onClose={() => setPeekAck(newPeek.seq ?? 0)} />}
+        {newPeek && !mySwap && <PeekNote targetName={latest.seats[newPeek.target].name} card={newPeek.card} onClose={() => setPeekAck(newPeek.seq ?? 0)} />}
         {pick && (
           <TargetCardNote
             targetName={latest.seats[pick.target].name}

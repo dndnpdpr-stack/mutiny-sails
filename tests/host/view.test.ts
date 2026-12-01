@@ -57,6 +57,9 @@ describe('buildView', () => {
     const g = makeGame(5, { characters: ['margo', 'derrick', 'hanna', 'orso', 'bruno'] });
     g.start();
     g.apply(0, { type: 'chooseSeat', target: 1 });
+    expect(buildView(g, 0, noAi).pending).toMatchObject({ kind: 'peekSwap', card: { kind: expect.any(String) } });
+    expect(buildView(g, 2, noAi).pending).toMatchObject({ kind: 'peekSwap', card: null });
+    g.apply(0, { type: 'respond', cardIds: [] });
     expect(buildView(g, 0, noAi).events.some((e) => e.type === 'peek')).toBe(true);
     expect(buildView(g, 1, noAi).events.some((e) => e.type === 'peek')).toBe(false);
     expect(buildView(g, 0, noAi).events.some((e) => e.type === 'drawCards')).toBe(true);

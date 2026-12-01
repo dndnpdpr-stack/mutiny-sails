@@ -15,15 +15,36 @@ class Margo extends Character {
   readonly id = 'margo';
   readonly name = '앵무새 주인 마고';
   readonly maxHp = 3;
-  readonly text = '내 턴 시작 시 다른 1명의 손패 중 무작위 1장을 몰래 봐요.';
+  readonly text = '내 턴 시작 시 다른 1명의 손패 중 무작위 1장을 몰래 보고, 원하면 내 손패 1장과 바꿔요.';
   onTurnStartBeforeDraw(game: Game, me: SeatId): void {
     const candidates = game.othersFrom(me).filter((s) => game.seats[s].hand.length > 0);
     if (candidates.length === 0) return;
     game.pushInput({ kind: 'peekTarget', seat: me }, (a) => {
       if (a.type !== 'chooseSeat' || !candidates.includes(a.target)) return '손패가 있는 다른 사람을 골라 주세요';
-      const hand = game.seats[a.target].hand;
+      const target = a.target;
+      const hand = game.seats[target].hand;
       const card = hand[game.rng.int(hand.length)];
-      game.emit({ type: 'peek', seat: me, target: a.target, card: card.toView(), visibleTo: [me] });
+      game.emit({ type: 'peek', seat: me, target, card: card.toView(), visibleTo: [me] });
+      if (game.seats[me].hand.length === 0) return null;
+      // 바꿀지: respond로 내 손패 1장(바꾸기) 또는 0장(그대로)
+      game.pushInput({ kind: 'peekSwap', seat: me, target, card: card.toView() }, (b) => {
+        if (b.type !== 'respond' || b.cardIds.length > 1) return '바꿀 내 손패 1장을 고르거나 그대로 두세요';
+        if (b.cardIds.length === 0) return null;
+        const mine = game.seats[me].hand.find((c) => c.id === b.cardIds[0]);
+        if (!mine) return '내 손패에서 골라 주세요';
+        game.removeFromHand(me, mine.id);
+        game.removeFromHand(target, card.id);
+        game.seats[me].hand.push(card);
+        game.seats[target].hand.push(mine);
+        const involved = [me, target];
+        const others = game.seats.map((s) => s.seat).filter((s) => !involved.includes(s));
+        game.emit({ type: 'ability', seat: me, character: 'margo' });
+        game.emit({ type: 'steal', from: target, to: me, card: null, visibleTo: others });
+        game.emit({ type: 'steal', from: target, to: me, card: card.toView(), visibleTo: involved });
+        game.emit({ type: 'steal', from: me, to: target, card: null, visibleTo: others });
+        game.emit({ type: 'steal', from: me, to: target, card: mine.toView(), visibleTo: involved });
+        return null;
+      });
       return null;
     });
   }
@@ -92,9 +113,12 @@ class Sila extends Character {
   readonly id = 'sila';
   readonly name = '노련한 항해사 실라';
   readonly maxHp = 3;
-  readonly text = '판정할 때 2장을 뒤집고 하나를 골라요.';
+  readonly text = '판정할 때 2장을 뒤집고 하나를 골라요. 고르지 않은 카드는 손패로 가져와요.';
   judgeFlipCount(): 1 | 2 {
     return 2;
+  }
+  keepsUnusedJudgeCard(): boolean {
+    return true;
   }
 }
 class Bibi extends Character {

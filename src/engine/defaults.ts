@@ -27,6 +27,8 @@ export function defaultActionFor(game: Game, p: PendingView): Action {
     }
     case 'passKeg':
       return { type: 'chooseSeat', target: game.nextAlive(p.seat) };
+    case 'peekSwap':
+      return { type: 'respond', cardIds: [] };
     case 'drawRole':
       return { type: 'drawRole', slot: p.slots[0] };
     case 'drawSource':

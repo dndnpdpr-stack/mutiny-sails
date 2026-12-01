@@ -237,6 +237,27 @@ export function PromptNote({ view, send }: { view: PlayerView; send: (a: Action)
       );
       break;
     }
+    case 'peekSwap':
+      title = `🦜 ${view.seats[p.target].name}의 카드를 엿봤어요. 내 손패 1장과 바꿀까요?`;
+      body = (
+        <>
+          {p.card && (
+            <div className="note-cards">
+              <CardFace card={p.card} />
+            </div>
+          )}
+          <p>바꿀 내 카드를 고르세요</p>
+          <div className="note-cards">
+            {hand.map((c) => (
+              <CardFace key={c.id} card={c} size="sm" onClick={() => respond([c.id])} />
+            ))}
+          </div>
+          <button type="button" onClick={() => respond([])}>
+            바꾸지 않기
+          </button>
+        </>
+      );
+      break;
     case 'peekTarget':
     case 'passKeg':
       title = p.kind === 'peekTarget' ? '손패를 엿볼 사람을 고르세요' : '화약통을 넘길 사람을 고르세요';

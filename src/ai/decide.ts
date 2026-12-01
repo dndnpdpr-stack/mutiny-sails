@@ -355,6 +355,8 @@ export function fallbackAction(view: PlayerView): Action | null {
     }
     case 'passKeg':
       return { type: 'chooseSeat', target: nextAliveAfter(view, view.you) };
+    case 'peekSwap':
+      return { type: 'respond', cardIds: [] };
     case 'drawSource':
       return { type: 'chooseDrawSource', fromDiscard: false };
     case 'chooseCharacter':
@@ -412,6 +414,12 @@ export function decide(view: PlayerView, mem: AiMemory, rng: Rng, level?: Diffic
     }
     case 'judgeChoice':
       return { type: 'chooseCard', cardId: chooseJudgeCard(view, p.options, p.reason).id };
+    case 'peekSwap': {
+      // 엿본 카드가 내 가장 쓸모없는 카드보다 확실히 좋고, 상대가 우리 편이 아니면 바꾼다
+      const worst = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind])[0];
+      const ok = p.card && worst && KEEP_VALUE[p.card.kind] >= KEEP_VALUE[worst.kind] + 2 && targetScore(view, mem, p.target) > -10;
+      return { type: 'respond', cardIds: ok ? [worst.id] : [] };
+    }
     case 'peekTarget': {
       const others = othersAlive(view).filter((s) => view.seats[s].handCount > 0);
       const pool = others.length ? others : othersAlive(view);

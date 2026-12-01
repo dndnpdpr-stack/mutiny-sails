@@ -59,6 +59,10 @@ export abstract class Character {
   drawsOnQuietTurn(): boolean {
     return false;
   }
+  /** 실라: 2장 판정에서 고르지 않은 카드를 손패로 */
+  keepsUnusedJudgeCard(): boolean {
+    return false;
+  }
   /** 루카: 내 판정에서 ♣이면 1장 */
   drawsOnClubJudge(): boolean {
     return false;

@@ -43,8 +43,31 @@ describe('characters', () => {
     const peek = g.events.find((e) => e.type === 'peek');
     expect(peek).toMatchObject({ seat: 0, target: 2, visibleTo: [0] });
     if (peek?.type === 'peek') expect(ids(g.seats[2].hand)).toContain(peek.card.id);
+    expect(g.pending()).toMatchObject({ kind: 'peekSwap', seat: 0, target: 2 });
+    g.apply(0, { type: 'respond', cardIds: [] });
     expect(g.pending()).toEqual({ kind: 'turn', seat: 0 });
     expect(g.seats[0].hand.length).toBe(6);
+  });
+
+  it('margo may swap the peeked card for one of her own; others only see that cards moved', () => {
+    const g = withChar('margo');
+    const [mine] = setHand(g, 0, ['dodge']);
+    const [theirs] = setHand(g, 2, ['rum']);
+    g.apply(0, { type: 'chooseSeat', target: 2 });
+    expect(g.apply(0, { type: 'respond', cardIds: [theirs.id] }).ok).toBe(false);
+    expect(g.apply(0, { type: 'respond', cardIds: [mine.id] }).ok).toBe(true);
+    expect(ids(g.seats[2].hand)).toEqual([mine.id]);
+    expect(ids(g.seats[0].hand)).toContain(theirs.id);
+    expect(ids(g.seats[0].hand)).not.toContain(mine.id);
+    const steals = g.events.filter((e) => e.type === 'steal');
+    expect(steals.filter((e) => e.visibleTo?.includes(3)).every((e) => e.type === 'steal' && e.card === null)).toBe(true);
+  });
+
+  it('margo with an empty hand only peeks', () => {
+    const g = withChar('margo');
+    setHand(g, 0, []);
+    g.apply(0, { type: 'chooseSeat', target: 2 });
+    expect(g.pending()).toEqual({ kind: 'turn', seat: 0 });
   });
 
   it('lou may take the first draw from the discard pile', () => {
@@ -108,7 +131,7 @@ describe('characters', () => {
     const g = makeGame(5, { characters: ['derrick', 'sila', 'hanna', 'orso', 'bruno'] });
     g.start();
     giveEquip(g, 1, 'powderKeg');
-    const [, heart] = stackTop(g, [
+    const [spade, heart] = stackTop(g, [
       { kind: 'rum', suit: 'spades', rank: 5 },
       { kind: 'rum', suit: 'hearts', rank: 5 },
     ]);
@@ -117,9 +140,14 @@ describe('characters', () => {
     expect(p?.kind).toBe('judgeChoice');
     if (p?.kind !== 'judgeChoice') return;
     expect(p.options.length).toBe(2);
+    const handBefore = g.seats[1].hand.length;
     g.apply(1, { type: 'chooseCard', cardId: heart.id });
     expect(g.seats[1].hp).toBe(3);
     expect(g.pending()).toEqual({ kind: 'turn', seat: 1 });
+    // 고르지 않은 ♠5는 손패로 (턴 뽑기 2장도 더해진다)
+    expect(ids(g.seats[1].hand)).toContain(spade.id);
+    expect(ids(g.discard)).not.toContain(spade.id);
+    expect(g.seats[1].hand.length).toBe(handBefore + 1 + 2);
   });
 
   it('bibi passes the keg to anyone without judging', () => {

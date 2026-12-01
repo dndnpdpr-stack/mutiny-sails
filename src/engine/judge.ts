@@ -37,6 +37,18 @@ export function judge(game: Game, seat: SeatId, reason: JudgeReason, success: (c
     if (a.type !== 'chooseCard') return '판정에 쓸 카드를 골라 주세요';
     const c = flipped.find((x) => x.id === a.cardId);
     if (!c) return '뒤집은 카드 중에서 골라 주세요';
+    // 실라: 고르지 않은 카드는 버린 더미에서 손패로
+    const ch = game.seats[seat].character;
+    if (ch.keepsUnusedJudgeCard() && game.seats[seat].alive) {
+      for (const other of flipped) {
+        if (other === c) continue;
+        const i = game.discard.indexOf(other);
+        if (i < 0) continue;
+        game.discard.splice(i, 1);
+        game.emit({ type: 'ability', seat, character: ch.id });
+        game.giveCards(seat, [other]);
+      }
+    }
     finish(c);
     return null;
   });

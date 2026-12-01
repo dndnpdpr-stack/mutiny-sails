@@ -62,6 +62,20 @@ describe('TableScreen — margo peek', () => {
   });
 });
 
+describe('TableScreen — margo swap', () => {
+  it('offers my hand to swap with the peeked card, or to keep it', () => {
+    const peeked = card('x9', 'rum', 'hearts', 7);
+    const v = makeView({ myHand: [card('h1', 'slash'), card('h2', 'feast')], pending: { kind: 'peekSwap', seat: 1, target: 2, card: peeked } });
+    const { send } = renderTable(v);
+    const note = screen.getByRole('dialog', { name: /바꿀까요/ });
+    expect(within(note).getByRole('button', { name: '럼주' })).toBeTruthy();
+    fireEvent.click(within(note).getByRole('button', { name: '선상 잔치' }));
+    expect(send).toHaveBeenCalledWith({ type: 'respond', cardIds: ['h2'] });
+    fireEvent.click(within(note).getByText('바꾸지 않기'));
+    expect(send).toHaveBeenCalledWith({ type: 'respond', cardIds: [] });
+  });
+});
+
 describe('TableScreen', () => {
   it('lays out 4 opponents, crown on the captain, and every anchor', () => {
     renderTable(makeView({ myHand: [card('h1', 'slash')] }));

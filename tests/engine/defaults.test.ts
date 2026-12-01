@@ -60,6 +60,7 @@ describe('defaultActionFor', () => {
     const g = chars(['margo', 'derrick', 'hanna', 'orso', 'bruno']);
     g.start();
     expectDefaultOk(g, 'peekTarget');
+    expectDefaultOk(g, 'peekSwap');
   });
   it('passKeg (bibi)', () => {
     const g = chars(['derrick', 'bibi', 'hanna', 'orso', 'bruno']);
