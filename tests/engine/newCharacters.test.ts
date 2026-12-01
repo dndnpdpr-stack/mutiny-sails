@@ -1,3 +1,4 @@
+import { CHARACTER_INFO } from '../../src/engine/characters/roster';
 import type { CharacterId } from '../../src/engine/types';
 import { distance, handLimit, slashLimit } from '../../src/engine/rules';
 import { buildView } from '../../src/host/view';
@@ -56,6 +57,10 @@ describe('dorothy', () => {
 });
 
 describe('ori', () => {
+  it('has 4 hp', () => {
+    expect(CHARACTER_INFO.ori.maxHp).toBe(4);
+  });
+
   it('sees 3 cards in the draw step, keeps 2 and leaves the third on top; others cannot see them', () => {
     const g = makeGame(5, { characters: ['ori', 'bruno', 'hanna', 'orso', 'tom'] });
     g.start();

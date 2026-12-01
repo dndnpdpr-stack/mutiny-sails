@@ -196,7 +196,7 @@ class Polly extends Character {
 class Ori extends Character {
   readonly id = 'ori';
   readonly name = '점쟁이 오르';
-  readonly maxHp = 3;
+  readonly maxHp = 4;
   readonly text = '뽑기 단계에 덱 위 3장을 보고 2장을 가져와요. 남은 1장은 덱 맨 위에 둬요.';
   scoutsDraw(): boolean {
     return true;
