@@ -246,3 +246,48 @@ describe('bounty hunter AI', () => {
     expect(decide(buildView(g, 7, () => true), new AiMemory('normal'), rng(), 'normal')).toEqual({ type: 'endTurn' });
   });
 });
+
+describe('spy (hard)', () => {
+  // 0 선장, 1 첩자, 2·3 반란(정체를 숨기는 중), 4 충성
+  function spyGame() {
+    const g = makeGame(5, { roles: ['captain', 'spy', 'rebel', 'rebel', 'loyalist'] });
+    g.start();
+    passUntil(g, 1);
+    return g;
+  }
+
+  it('does not turn on the captain while hidden rebels are still alive', () => {
+    const g = spyGame();
+    const [slash] = setHand(g, 1, ['slash']);
+    const a = decide(buildView(g, 1, () => true), new AiMemory('hard'), rng());
+    expect(a).not.toMatchObject({ type: 'playCard', cardId: slash.id, target: 0 });
+  });
+
+  it('with the loyalist gone, works out that the unknown others are rebels and hits them', () => {
+    const g = spyGame();
+    g.seats[4].alive = false;
+    const [slash] = setHand(g, 1, ['slash']);
+    const a = decide(buildView(g, 1, () => true), new AiMemory('hard'), rng());
+    expect(a).toMatchObject({ type: 'playCard', cardId: slash.id });
+    expect([2, 3]).toContain((a as { target: number }).target);
+  });
+
+  it('does not fire a cannonade that could finish a captain on 1 hp', () => {
+    const g = spyGame();
+    g.seats[0].hp = 1;
+    g.seats[1].hp = 4;
+    g.seats[1].maxHp = 4;
+    const [c] = setHand(g, 1, ['cannonade']);
+    const a = decide(buildView(g, 1, () => true), new AiMemory('hard'), rng());
+    expect(a).not.toMatchObject({ type: 'playCard', cardId: c.id });
+  });
+
+  it('turns on the captain once every rebel is down', () => {
+    const g = spyGame();
+    g.seats[2].alive = false;
+    g.seats[3].alive = false;
+    const [slash] = setHand(g, 1, ['slash']);
+    const a = decide(buildView(g, 1, () => true), new AiMemory('hard'), rng());
+    expect(a).toMatchObject({ type: 'playCard', cardId: slash.id, target: 0 });
+  });
+});

@@ -80,11 +80,16 @@ function targetScore(view: PlayerView, mem: AiMemory, t: SeatId): number {
         if (captainSide) return 10 + weak;
         return lean(-1);
       case 'spy': {
-        // 끝까지 선장 편인 척: 선장 쪽만 남으면(반란 기색이 아무도 없으면) 그때 돌아선다
-        const rebelsLeft = view.seats.some((s) => s.alive && s.seat !== view.you && (s.role === 'rebel' || mem.foe(s.seat) > 0));
-        if (alive <= 2 || !rebelsLeft) return isCaptain ? 20 + weak : captainSide ? 8 + weak : 1;
+        // 반란 선원이 살아 있을 때 선장이 쓰러지면 첩자도 진다. 쓰러진 사람의 역할은 공개되니 인원표로 남은 수를 센다
+        const n = view.seats.length;
+        const dead = (r: string) => view.seats.filter((s) => !s.alive && s.role === r).length;
+        const rebelsLeft = roleCount(n, 'rebel') - dead('rebel');
+        if (alive <= 2 || rebelsLeft <= 0) return isCaptain ? 20 + weak : captainSide ? 8 + weak : 1;
         if (isCaptain) return -10;
         if (known === 'rebel') return 10 + weak;
+        // 선장 편(충성·사냥꾼)이 모두 쓰러졌으면, 정체를 모르는 나머지는 모두 반란 선원이다
+        const sideLeft = roleCount(n, 'loyalist') - dead('loyalist') + roleCount(n, 'hunter') - dead('hunter');
+        if (sideLeft <= 0 && known === null && seat.alive) return 10 + weak;
         return lean(1);
       }
       default:
@@ -184,7 +189,9 @@ function decideTurn(view: PlayerView, mem: AiMemory): Action {
     const t = bestTarget(view, mem, h.targets ?? [], minScore(mem, 0));
     if (t !== null) return play(h, t);
   }
-  if (me.hp >= 3) {
+  // 모두를 치는 카드: 지켜야 할 사람(선장 등)이 체력 1이면 쓰러뜨릴 수 있으니 쓰지 않는다
+  const wouldFinishFriend = othersAlive(view).some((t) => view.seats[t].hp <= 1 && targetScore(view, mem, t) <= -10);
+  if (me.hp >= 3 && !wouldFinishFriend) {
     const h = hintsOf('cannonade', 'brawl')[0];
     if (h) return play(h);
   }
