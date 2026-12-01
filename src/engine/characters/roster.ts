@@ -88,8 +88,8 @@ class Nico extends Character {
   readonly id = 'nico';
   readonly name = '손버릇 나쁜 니코';
   readonly maxHp = 3;
-  readonly text = '칼질로 피해를 주면 그 사람의 손패 1장을 무작위로 가져와요.';
-  onSlashDamageDealt(game: Game, me: SeatId, victim: SeatId): void {
+  readonly text = '칼질을 하면 맞았든 피했든 그 사람의 손패 1장을 무작위로 가져와요.';
+  onSlashResolved(game: Game, me: SeatId, victim: SeatId): void {
     const v = game.seats[victim];
     if (!v.alive || v.hand.length === 0 || !game.seats[me].alive) return;
     const card = v.hand.splice(game.rng.int(v.hand.length), 1)[0];

@@ -118,6 +118,17 @@ describe('characters', () => {
     expect(g.seats[0].hand.length).toBe(1);
   });
 
+  it('nico also steals when the slash is dodged, after the dodge', () => {
+    const g = withChar('nico');
+    const [slash] = setHand(g, 0, ['slash']);
+    const [dodge, rum] = setHand(g, 1, ['dodge', 'rum']);
+    g.apply(0, { type: 'playCard', cardId: slash.id, target: 1 });
+    g.apply(1, { type: 'respond', cardIds: [dodge.id] });
+    expect(g.seats[1].hp).toBe(g.seats[1].maxHp);
+    expect(ids(g.seats[0].hand)).toEqual([rum.id]);
+    expect(g.seats[1].hand.length).toBe(0);
+  });
+
   it('hanna is harder to reach with 3 cards in front', () => {
     const g = withChar('hanna');
     giveEquip(g, 0, 'pistol');

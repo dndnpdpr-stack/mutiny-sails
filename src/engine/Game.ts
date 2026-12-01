@@ -774,9 +774,10 @@ export class Game {
 
   /** 칼질 카드로 하는 공격 */
   slashAttack(target: SeatId, attacker: SeatId): void {
+    // 니코: 칼질이 다 끝난 뒤(맞았든 피했든) 실행되도록 먼저 쌓아 둔다
+    this.pushStep(() => this.seats[attacker].character.onSlashResolved(this, attacker, target));
     this.attack(target, attacker, 'slash', () => {
       weapon(this, attacker)?.onSlashHit(this, attacker, target);
-      this.seats[attacker].character.onSlashDamageDealt(this, attacker, target);
     });
   }
 

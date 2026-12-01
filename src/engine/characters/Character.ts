@@ -45,8 +45,8 @@ export abstract class Character {
   offersDiscardDraw(): boolean {
     return false;
   }
-  /** 니코: 칼질 카드로 피해를 준 직후 */
-  onSlashDamageDealt(_game: Game, _me: SeatId, _victim: SeatId): void {}
+  /** 니코: 내 칼질이 끝난 뒤 (맞았든 피했든) */
+  onSlashResolved(_game: Game, _me: SeatId, _victim: SeatId): void {}
   /** 비비 */
   passesKegFreely(): boolean {
     return false;
