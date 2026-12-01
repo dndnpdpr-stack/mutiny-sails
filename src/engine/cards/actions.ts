@@ -38,13 +38,28 @@ export class Rum extends ActionCard {
     if (game.aliveSeats().length <= 2) return '두 명만 남으면 럼주를 쓸 수 없어요';
     if (game.modifiers.some((m) => m.rumOnlyWhenDying)) return '보급 부족: 럼주는 쓰러질 때만 쓸 수 있어요';
     const s = game.seats[actor];
-    if (s.hp >= s.character.rumCap(s.maxHp)) return '이미 체력이 가득해요';
+    // 도로시는 체력이 가득해도 다친 사람을 같이 회복시키려고 마실 수 있다
+    if (s.hp >= s.character.rumCap(s.maxHp) && !(s.character.sharesRum() && hurtOthers(game, actor).length)) return '이미 체력이 가득해요';
     return null;
   }
   play(game: Game, actor: SeatId): void {
     const s = game.seats[actor];
     game.heal(actor, s.character.rumHeal(), s.character.rumCap(s.maxHp));
+    const options = s.character.sharesRum() ? hurtOthers(game, actor) : [];
+    if (options.length === 0) return;
+    game.pushInput({ kind: 'rumShare', seat: actor, options }, (a) => {
+      if (a.type === 'respond' && a.cardIds.length === 0) return null;
+      if (a.type !== 'chooseSeat' || !options.includes(a.target)) return '같이 회복시킬 다친 사람을 고르거나 혼자 마셔요';
+      game.emit({ type: 'ability', seat: actor, character: s.character.id });
+      game.heal(a.target, 1);
+      return null;
+    });
   }
+}
+
+/** 나를 뺀, 살아 있고 다친 사람 */
+function hurtOthers(game: Game, actor: SeatId): SeatId[] {
+  return game.othersFrom(actor).filter((t) => game.seats[t].alive && game.seats[t].hp < game.seats[t].maxHp);
 }
 
 export class Cannonade extends ActionCard {

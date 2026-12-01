@@ -148,23 +148,24 @@ class Dorothy extends Character {
   readonly id = 'dorothy';
   readonly name = '선의 도로시';
   readonly maxHp = 3;
-  readonly text = '내 턴에 1번, 럼주 1장을 내서 다른 사람의 체력 1을 회복시켜요.';
+  readonly text = '럼주를 마시면 다른 1명도 체력 1을 같이 회복시킬 수 있어요. 내 턴에 1번, 손패 2장을 버리고 1명(나 포함)의 체력 1을 회복시켜요.';
+  sharesRum(): boolean {
+    return true;
+  }
   canUseAbility(game: Game, me: SeatId, a: AbilityParams): string | null {
     if (game.abilityUsedThisTurn) return ONCE;
-    const cards = game.cardsInHand(me, a.cardIds, 'rum');
-    if (!cards || cards.length !== 1) return '럼주 1장을 골라 주세요';
+    if (a.cardIds.length !== 2 || a.cardIds[0] === a.cardIds[1] || !game.cardsInHand(me, a.cardIds)) return '버릴 손패 2장을 골라 주세요';
     const t = a.target === undefined ? undefined : game.seats[a.target];
-    if (!t || !t.alive || a.target === me) return '회복시킬 다른 사람을 골라 주세요';
+    if (!t || !t.alive) return '회복시킬 사람을 골라 주세요';
     if (t.hp >= t.maxHp) return '그 사람은 이미 체력이 가득해요';
-    if (game.aliveSeats().length <= 2) return '두 명만 남으면 럼주를 쓸 수 없어요';
-    if (game.modifiers.some((m) => m.rumOnlyWhenDying)) return '보급 부족: 럼주는 쓰러질 때만 쓸 수 있어요';
     return null;
   }
   useAbility(game: Game, me: SeatId, a: AbilityParams): void {
     game.abilityUsedThisTurn = true;
-    const rum = game.removeFromHand(me, a.cardIds[0])!;
-    game.discardCard(rum);
-    game.emit({ type: 'play', seat: me, card: rum.toView(), target: a.target });
+    const cards = a.cardIds.map((id) => game.removeFromHand(me, id)!);
+    for (const c of cards) game.discardCard(c);
+    game.emit({ type: 'discardCards', seat: me, cards: cards.map((c) => c.toView()) });
+    game.emit({ type: 'ability', seat: me, character: 'dorothy' });
     game.heal(a.target!, 1);
   }
 }

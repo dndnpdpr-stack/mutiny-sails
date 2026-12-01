@@ -427,18 +427,31 @@ describe('TableScreen', () => {
     expect(send).toHaveBeenCalledWith({ type: 'fortune', toBottom: true });
   });
 
-  it('dorothy heals a hurt player with a rum through the ability note', () => {
+  it('dorothy throws away 2 cards to heal a hurt player, herself included', () => {
     const seats = [0, 1, 2, 3, 4].map((i) => seat(i, i === 1 ? { character: 'dorothy' } : i === 3 ? { hp: 4, maxHp: 4 } : {}));
-    const v = makeView({ myHand: [card('r1', 'rum'), card('s1', 'slash')] }, seats);
+    const v = makeView({ myHand: [card('f1', 'feast'), card('s1', 'slash')] }, seats);
     const { send } = renderTable(v);
     fireEvent.click(screen.getByText('능력 사용'));
     const note = screen.getByRole('dialog', { name: /도로시/ });
     expect(within(note).queryByRole('button', { name: 'p3' })).toBeNull(); // 체력이 가득한 사람은 제외
+    expect(within(note).getByRole('button', { name: '나' })).toBeTruthy();
+    fireEvent.click(within(note).getByRole('button', { name: '선상 잔치' }));
+    fireEvent.click(within(note).getByRole('button', { name: '칼질' }));
     fireEvent.click(within(note).getByRole('button', { name: 'p2' }));
-    expect(send).toHaveBeenCalledWith({ type: 'useAbility', cardIds: ['r1'], target: 2 });
+    expect(send).toHaveBeenCalledWith({ type: 'useAbility', cardIds: ['f1', 's1'], target: 2 });
   });
 
-  it('dorothy cannot use the ability without a rum', () => {
+  it('after a rum, dorothy picks who to heal with her or drinks alone', () => {
+    const v = makeView({ pending: { kind: 'rumShare', seat: 1, options: [2, 3] } });
+    const { send } = renderTable(v);
+    const note = screen.getByRole('dialog', { name: /같이 회복/ });
+    fireEvent.click(within(note).getByRole('button', { name: 'p3' }));
+    expect(send).toHaveBeenCalledWith({ type: 'chooseSeat', target: 3 });
+    fireEvent.click(within(note).getByText('혼자 마시기'));
+    expect(send).toHaveBeenCalledWith({ type: 'respond', cardIds: [] });
+  });
+
+  it('dorothy cannot use the ability with fewer than 2 cards', () => {
     const seats = [0, 1, 2, 3, 4].map((i) => seat(i, i === 1 ? { character: 'dorothy' } : {}));
     renderTable(makeView({ myHand: [card('s1', 'slash')] }, seats));
     expect((screen.getByText('능력 사용') as HTMLButtonElement).disabled).toBe(true);
@@ -482,7 +495,7 @@ describe('TableScreen', () => {
 
   it('the ability note does not come back by itself on my next turn', () => {
     const seats = [0, 1, 2, 3, 4].map((i) => seat(i, i === 1 ? { character: 'dorothy' } : {}));
-    const mine = makeView({ myHand: [card('r1', 'rum')] }, seats);
+    const mine = makeView({ myHand: [card('r1', 'rum'), card('s1', 'slash')] }, seats);
     const r = renderTable(mine);
     fireEvent.click(screen.getByText('능력 사용'));
     expect(screen.getByRole('dialog', { name: /도로시/ })).toBeTruthy();

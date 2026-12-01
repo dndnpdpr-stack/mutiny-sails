@@ -59,6 +59,10 @@ export abstract class Character {
   drawsOnQuietTurn(): boolean {
     return false;
   }
+  /** 도로시: 내가 럼주를 마시면 다른 1명도 같이 회복시킬 수 있다 */
+  sharesRum(): boolean {
+    return false;
+  }
   /** 실라: 2장 판정에서 고르지 않은 카드를 손패로 */
   keepsUnusedJudgeCard(): boolean {
     return false;

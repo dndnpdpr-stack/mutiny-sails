@@ -14,25 +14,44 @@ function game(chars: CharacterId[]) {
 }
 
 describe('dorothy', () => {
-  it('spends a rum to heal someone else once per turn', () => {
+  it('drinking a rum may also heal one hurt other by 1', () => {
     const g = game(['dorothy']);
-    const [rum, rum2] = setHand(g, 0, ['rum', 'rum']);
-    g.seats[1].hp = 2;
-    g.seats[2].hp = 2;
-    expect(g.apply(0, { type: 'useAbility', cardIds: [rum.id], target: 1 }).ok).toBe(true);
-    expect(g.seats[1].hp).toBe(3);
-    expect(ids(g.discard)).toContain(rum.id);
-    expect(g.apply(0, { type: 'useAbility', cardIds: [rum2.id], target: 2 }).ok).toBe(false);
+    const [rum] = setHand(g, 0, ['rum']);
+    g.seats[0].hp = 2;
+    g.seats[2].hp = 1;
+    g.apply(0, { type: 'playCard', cardId: rum.id });
+    expect(g.seats[0].hp).toBe(3);
+    expect(g.pending()).toEqual({ kind: 'rumShare', seat: 0, options: [2] });
+    expect(g.apply(0, { type: 'chooseSeat', target: 1 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'chooseSeat', target: 2 }).ok).toBe(true);
+    expect(g.seats[2].hp).toBe(2);
+    expect(g.pending()).toEqual({ kind: 'turn', seat: 0 });
   });
 
-  it('rejects a full-health target, a non-rum card and myself', () => {
+  it('may drink alone, and may drink at full hp to heal someone else', () => {
     const g = game(['dorothy']);
-    const [rum, slash] = setHand(g, 0, ['rum', 'slash']);
-    g.seats[0].hp = 1;
-    expect(g.apply(0, { type: 'useAbility', cardIds: [rum.id], target: 1 }).ok).toBe(false);
+    const [r1, r2] = setHand(g, 0, ['rum', 'rum']);
+    expect(g.apply(0, { type: 'playCard', cardId: r1.id }).ok).toBe(false); // nobody hurt, me full
+    g.seats[3].hp = 1;
+    expect(g.apply(0, { type: 'playCard', cardId: r1.id }).ok).toBe(true);
+    g.apply(0, { type: 'respond', cardIds: [] });
+    expect(g.seats[3].hp).toBe(1);
+    g.apply(0, { type: 'playCard', cardId: r2.id });
+    g.apply(0, { type: 'chooseSeat', target: 3 });
+    expect(g.seats[3].hp).toBe(2);
+  });
+
+  it('discards 2 cards once a turn to heal anyone hurt by 1, herself included', () => {
+    const g = game(['dorothy']);
+    const [a, b, c, d] = setHand(g, 0, ['slash', 'feast', 'slash', 'dodge']);
+    g.seats[0].hp = 2;
     g.seats[1].hp = 1;
-    expect(g.apply(0, { type: 'useAbility', cardIds: [slash.id], target: 1 }).ok).toBe(false);
-    expect(g.apply(0, { type: 'useAbility', cardIds: [rum.id], target: 0 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [a.id], target: 0 }).ok).toBe(false);
+    expect(g.apply(0, { type: 'useAbility', cardIds: [a.id, b.id], target: 2 }).ok).toBe(false); // full hp
+    expect(g.apply(0, { type: 'useAbility', cardIds: [a.id, b.id], target: 0 }).ok).toBe(true);
+    expect(g.seats[0].hp).toBe(3);
+    expect(ids(g.discard)).toEqual(expect.arrayContaining([a.id, b.id]));
+    expect(g.apply(0, { type: 'useAbility', cardIds: [c.id, d.id], target: 1 }).ok).toBe(false);
   });
 });
 

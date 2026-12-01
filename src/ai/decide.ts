@@ -159,7 +159,9 @@ function decideTurn(view: PlayerView, mem: AiMemory): Action {
   // 회복. 어려움은 럼주를 쓰러질 때를 대비해 아껴 두고, 체력이 2 이하거나 손패가 넘칠 때만 마신다
   const saveRum = mem.level === 'hard' && me.hp > 2 && hand.length <= me.hp;
   // 럼보는 최대 체력을 넘어서도 마신다 (마실 수 있으면 힌트가 있다)
-  if ((me.hp < me.maxHp || me.character === 'rumbo') && !saveRum) {
+  // 도로시는 체력이 가득해도 다친 우리 편을 같이 살리려고 마신다
+  const dorothyShare = me.character === 'dorothy' && othersAlive(view).some((t) => view.seats[t].hp < view.seats[t].maxHp && targetScore(view, mem, t) < 0);
+  if ((me.hp < me.maxHp || me.character === 'rumbo' || dorothyShare) && !saveRum) {
     const h = hintsOf('rum')[0];
     if (h) return play(h);
   }
@@ -268,12 +270,14 @@ function abilityAction(view: PlayerView, mem: AiMemory): Action | null {
   if (view.abilityUsed) return null;
   const others = othersAlive(view);
   if (me.character === 'dorothy') {
-    const rum = byKind(view.myHand, 'rum')[0];
-    if (!rum || others.length < 2 || view.seaEvent === 'shortage') return null;
+    // 값싼 카드 2장으로: 내가 체력 2 이하면 나, 아니면 다친 우리 편 중 가장 확실한 사람
+    const junk = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind]).slice(0, 2);
+    if (junk.length < 2 || junk.some((c) => KEEP_VALUE[c.kind] > 5)) return null;
+    const heal = (t: SeatId): Action => ({ type: 'useAbility', cardIds: junk.map((c) => c.id), target: t });
+    if (me.hp < me.maxHp && me.hp <= 2) return heal(view.you);
     const allies = others.filter((t) => view.seats[t].hp < view.seats[t].maxHp && targetScore(view, mem, t) < 0);
-    if (allies.length === 0) return null;
-    const t = allies.sort((a, b) => targetScore(view, mem, a) - targetScore(view, mem, b))[0];
-    return { type: 'useAbility', cardIds: [rum.id], target: t };
+    if (allies.length === 0) return me.hp < me.maxHp ? heal(view.you) : null;
+    return heal(allies.sort((a, b) => targetScore(view, mem, a) - targetScore(view, mem, b))[0]);
   }
   if (me.character === 'kiki') {
     const junk = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind])[0];
@@ -356,6 +360,7 @@ export function fallbackAction(view: PlayerView): Action | null {
     case 'passKeg':
       return { type: 'chooseSeat', target: nextAliveAfter(view, view.you) };
     case 'peekSwap':
+    case 'rumShare':
       return { type: 'respond', cardIds: [] };
     case 'drawSource':
       return { type: 'chooseDrawSource', fromDiscard: false };
@@ -414,6 +419,11 @@ export function decide(view: PlayerView, mem: AiMemory, rng: Rng, level?: Diffic
     }
     case 'judgeChoice':
       return { type: 'chooseCard', cardId: chooseJudgeCard(view, p.options, p.reason).id };
+    case 'rumShare': {
+      // 다친 우리 편 중 가장 확실한 사람. 우리 편이 없으면 혼자 마신다
+      const allies = p.options.filter((t) => targetScore(view, mem, t) < 0).sort((a, b) => targetScore(view, mem, a) - targetScore(view, mem, b));
+      return allies.length ? { type: 'chooseSeat', target: allies[0] } : { type: 'respond', cardIds: [] };
+    }
     case 'peekSwap': {
       // 엿본 카드가 내 가장 쓸모없는 카드보다 확실히 좋고, 상대가 우리 편이 아니면 바꾼다
       const worst = [...view.myHand].sort((a, b) => KEEP_VALUE[a.kind] - KEEP_VALUE[b.kind])[0];

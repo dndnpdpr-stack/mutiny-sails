@@ -237,6 +237,21 @@ export function PromptNote({ view, send }: { view: PlayerView; send: (a: Action)
       );
       break;
     }
+    case 'rumShare':
+      title = '🩺 같이 회복시킬 사람을 고르세요';
+      body = (
+        <>
+          {p.options.map((t) => (
+            <button type="button" key={t} onClick={() => send({ type: 'chooseSeat', target: t })}>
+              {view.seats[t].name}
+            </button>
+          ))}
+          <button type="button" onClick={() => respond([])}>
+            혼자 마시기
+          </button>
+        </>
+      );
+      break;
     case 'peekSwap':
       title = `🦜 ${view.seats[p.target].name}의 카드를 엿봤어요. 내 손패 1장과 바꿀까요?`;
       body = (

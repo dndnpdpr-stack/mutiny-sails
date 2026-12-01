@@ -229,7 +229,7 @@ export function TableScreen(p: {
           onUse: () => (cancel(), send({ type: 'useAbility', cardIds: slashes.slice(0, 2).map((c) => c.id) })),
         }
       : latestMe.character === 'dorothy'
-        ? { enabled: canAct && latest.myHand.some((c) => c.kind === 'rum') && dorothyTargets(latest).length > 0, onUse: openAbility }
+        ? { enabled: canAct && latest.myHand.length >= 2 && dorothyTargets(latest).length > 0, onUse: openAbility }
         : latestMe.character === 'kiki'
           ? { enabled: canAct && latest.myHand.length > 0 && kikiTargets(latest).length > 0, onUse: openAbility }
           : latestMe.character === 'polly'

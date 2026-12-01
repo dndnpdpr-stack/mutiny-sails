@@ -71,6 +71,8 @@ export type PendingView =
   /** reason: 무슨 판정인지 (고를 때 참고) */
   | { kind: 'judgeChoice'; seat: SeatId; options: CardView[]; reason: JudgeReason }
   | { kind: 'peekTarget'; seat: SeatId }
+  /** 도로시: 럼주를 마신 뒤 같이 회복시킬 사람 (chooseSeat, 또는 respond 0장으로 혼자) */
+  | { kind: 'rumShare'; seat: SeatId; options: SeatId[] }
   /** 마고: 엿본 카드를 내 손패 1장과 바꿀지. card는 본인에게만 채워진다 */
   | { kind: 'peekSwap'; seat: SeatId; target: SeatId; card: CardView | null }
   | { kind: 'passKeg'; seat: SeatId }

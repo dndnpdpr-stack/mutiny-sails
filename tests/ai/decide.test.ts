@@ -175,14 +175,26 @@ describe('new character abilities', () => {
     expect(decide(buildView(g2, 0, () => true), new AiMemory(), rng())).toEqual({ type: 'fortune', toBottom: true });
   });
 
-  it('dorothy, as captain, heals a hurt crew member who looks loyal', () => {
+  it('dorothy, as captain, spends 2 weak cards to heal a hurt crew member who looks loyal', () => {
+    const g = makeGame(5, { characters: chars('dorothy') });
+    g.start();
+    const [r1, r2] = setHand(g, 0, ['cutRope', 'cutRope']);
+    g.seats[4].hp = 2;
+    const mem = new AiMemory();
+    mem.captainFoe[4] = -3;
+    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'useAbility', cardIds: [r1.id, r2.id], target: 4 });
+  });
+
+  it('dorothy shares a rum with a hurt ally', () => {
     const g = makeGame(5, { characters: chars('dorothy') });
     g.start();
     const [rum] = setHand(g, 0, ['rum']);
     g.seats[4].hp = 2;
     const mem = new AiMemory();
     mem.captainFoe[4] = -3;
-    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'useAbility', cardIds: [rum.id], target: 4 });
+    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'playCard', cardId: rum.id });
+    g.apply(0, { type: 'playCard', cardId: rum.id });
+    expect(decide(buildView(g, 0, () => true), mem, rng())).toEqual({ type: 'chooseSeat', target: 4 });
   });
 
   it('kiki trades a weak card for an enemy barrel', () => {
